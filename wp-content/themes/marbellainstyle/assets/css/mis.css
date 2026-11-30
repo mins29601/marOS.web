@@ -1460,12 +1460,25 @@ main.mis-tour-ficha { margin-block-start: 0; }
 /* Destacada: la más reciente, a todo lo ancho con el texto al lado (solo en la primera página). */
 @media (min-width: 900px) {
 	body:not(.paged) .mis-journal-grid .wp-block-post-template > li:first-child { grid-column: 1 / -1; }
-	body:not(.paged) .mis-journal-grid .wp-block-post-template > li:first-child .mis-card--entrada { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--wp--preset--spacing--medium); align-items: center; }
+	/* Foto en dos columnas de la rejilla y texto en la tercera (Julio, 30-11-2026), con el mismo hueco. */
+	body:not(.paged) .mis-journal-grid .wp-block-post-template > li:first-child .mis-card--entrada { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.25rem; align-items: center; }
+	body:not(.paged) .mis-journal-grid .wp-block-post-template > li:first-child .wp-block-post-featured-image { grid-column: span 2; }
 	body:not(.paged) .mis-journal-grid .wp-block-post-template > li:first-child .wp-block-post-featured-image { margin: 0 !important; }
 	body:not(.paged) .mis-journal-grid .wp-block-post-template > li:first-child .wp-block-post-title { font-family: var(--wp--preset--font-family--heading); font-size: var(--wp--preset--font-size--large); font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.2; }
 	body:not(.paged) .mis-journal-grid .wp-block-post-template > li:first-child .wp-block-post-excerpt__excerpt { font-size: var(--wp--preset--font-size--base); }
 }
 .mis-journal-grid .wp-block-post-template { margin-top: var(--wp--preset--spacing--medium); }
+/* Destacadas (casilla «Destacada» de WordPress): dos columnas, foto 16:9 y título algo mayor.
+   grid-auto-flow: dense rellena el hueco que dejan con la tarjeta siguiente. */
+@media (min-width: 900px) {
+	.mis-journal-grid .wp-block-post-template.is-layout-grid { grid-auto-flow: row dense; }
+	.mis-journal-grid .wp-block-post-template > li.mis-destacada { grid-column: span 2; }
+	.mis-journal-grid .wp-block-post-template.is-layout-grid { align-items: start; }
+	/* 2:1 para que la foto no sea mucho más alta que las de sus vecinas (3:2 en una columna). */
+	.mis-journal-grid li.mis-destacada .wp-block-post-featured-image,
+	.mis-journal-grid li.mis-destacada .wp-block-post-featured-image img { aspect-ratio: 2 / 1 !important; }
+	.mis-journal-grid li.mis-destacada .wp-block-post-title { font-size: var(--wp--preset--font-size--large); }
+}
 .mis-journal-pages { margin-top: var(--wp--preset--spacing--large); gap: 0.25rem; font-family: var(--mis-label-font); letter-spacing: 0.08em; }
 .mis-journal-pages a, .mis-journal-pages .page-numbers { display: inline-flex; align-items: center; justify-content: center; min-width: var(--mis-touch); min-height: var(--mis-touch); padding: 0 0.5rem; text-decoration: none; }
 .mis-journal-pages .page-numbers.current { border-bottom: 1px solid var(--wp--preset--color--main); }
@@ -1503,6 +1516,27 @@ main.mis-tour-ficha { margin-block-start: 0; }
 .mis-entrada__texto th, .mis-entrada__texto td { padding: 0.5rem; border-bottom: 1px solid var(--mis-line); text-align: left; vertical-align: top; }
 
 .mis-entrada .mis-person { max-width: 64rem; margin: var(--wp--preset--spacing--x-large) auto 0; }
+
+/* Llamada a la acción del final: franja negra con la etiqueta en oro, título, texto, botones y,
+   si hay persona de contacto, su foto redonda. */
+.mis-cta { max-width: 64rem; margin: var(--wp--preset--spacing--x-large) auto 0; background: var(--wp--preset--color--main); color: #fff; }
+.mis-cta__in { display: grid; gap: var(--wp--preset--spacing--medium); align-items: center; padding: clamp(1.75rem, 1rem + 3vw, 3.5rem); }
+@media (min-width: 768px) { .mis-cta--persona .mis-cta__in { grid-template-columns: minmax(0, 1fr) auto; } }
+.mis-cta__texto > * { margin: 0; }
+.mis-cta .mis-eyebrow { color: var(--wp--preset--color--primary); opacity: 1; }
+.mis-cta__titulo { margin-top: 0.75rem !important; color: #fff; font-size: var(--wp--preset--font-size--large); line-height: 1.2; text-wrap: balance; }
+.mis-cta__lead { margin-top: 1rem !important; max-width: 34rem; color: rgba(255, 255, 255, .8); text-wrap: pretty; }
+.mis-cta__botones { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-top: 1.75rem !important; }
+.mis-cta .wp-element-button { background: #fff; color: var(--wp--preset--color--main); border: 1px solid #fff; }
+.mis-cta .wp-element-button:hover { background: var(--wp--preset--color--primary-accent); border-color: var(--wp--preset--color--primary-accent); }
+.mis-cta .mis-cta__sec { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .6); }
+.mis-cta .mis-cta__sec:hover { background: #fff; color: var(--wp--preset--color--main); border-color: #fff; }
+.mis-cta__wa { color: #fff; font-size: var(--wp--preset--font-size--small); text-underline-offset: 0.2em; }
+.mis-cta__quien { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-align: center; font-size: var(--wp--preset--font-size--small); color: rgba(255, 255, 255, .8); }
+.mis-cta__quien p { margin: 0; }
+.mis-cta__quien strong { color: #fff; font-weight: 500; }
+.mis-cta__foto { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 1px solid var(--wp--preset--color--primary); padding: 4px; }
+@media (max-width: 767px) { .mis-cta__quien { flex-direction: row; text-align: left; } .mis-cta__foto { width: 64px; height: 64px; } }
 
 .mis-journal-mas { max-width: 1328px; margin: var(--wp--preset--spacing--x-large) auto 0; padding-top: var(--wp--preset--spacing--large); border-top: 1px solid var(--mis-line); }
 .mis-journal-mas__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: var(--wp--preset--spacing--medium); }

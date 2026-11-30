@@ -113,3 +113,89 @@ add_shortcode(
 		);
 	}
 );
+
+/*
+ * Entradas destacadas (casilla «Destacada» / «Fijar en lo alto del blog»): en la portada del
+ * Journal ocupan dos columnas de la rejilla (Julio, 30-11-2026). No suben arriba: la portada
+ * sigue en orden de fecha, y la clase mis-destacada se pone en todas las páginas.
+ */
+add_action(
+	'pre_get_posts',
+	static function ( WP_Query $q ): void {
+		if ( ! is_admin() && $q->is_main_query() && $q->is_home() ) {
+			$q->set( 'ignore_sticky_posts', true );
+		}
+	}
+);
+
+add_filter(
+	'post_class',
+	static function ( array $classes, array $extra, int $post_id ): array {
+		if ( 'post' === get_post_type( $post_id ) && is_sticky( $post_id ) ) {
+			$classes[] = 'mis-destacada';
+		}
+		return $classes;
+	},
+	10,
+	3
+);
+
+/**
+ * [mis_journal_cta] Llamada a la acción al final de la entrada (Julio, 30-11-2026: «con algo más
+ * de diseño»). Sustituye a la que llevaban escrita a mano las entradas de la web actual, que
+ * entradas-web-actual.py quita del texto. Dos versiones según el público de la entrada
+ * (meta mis_publico, de su categoría antigua): huéspedes → villas; propietarios → gestión.
+ * Si hay persona de contacto (Ajustes → Contacto), sale su foto y su nombre.
+ */
+add_shortcode(
+	'mis_journal_cta',
+	static function (): string {
+		$es     = mis_journal_es();
+		$owners = 'owners' === get_post_meta( (int) get_the_ID(), 'mis_publico', true );
+		$url    = static fn( string $slug, string $es_path, string $en_path ): string => function_exists( 'mis_page_url' ) && get_page_by_path( $slug ) ? mis_page_url( $slug ) : home_url( $es ? $es_path : $en_path );
+
+		if ( $owners ) {
+			$t = $es
+				? array( 'Propietarios', 'Cuidamos tu casa como si fuera nuestra', 'Gestión de alquiler vacacional y de propiedades en Marbella, con un equipo local que conoce cada casa.', 'Ver la gestión', $url( 'owners', '/es/propietarios/', '/owners/' ) )
+				: array( 'Owners', 'We look after your home as if it were ours', 'Holiday rental management and property management in Marbella, by a local team that knows every home.', 'How we manage homes', $url( 'owners', '/es/propietarios/', '/owners/' ) );
+		} else {
+			$t = $es
+				? array( 'Tu estancia', 'Organiza tu estancia en Marbella', 'Cuéntanos tus fechas y quién viaja, y te proponemos la villa que mejor te encaja.', 'Ver las villas', $url( 'stay', '/es/alojamiento/', '/stay/' ) )
+				: array( 'Your stay', 'Plan your stay in Marbella', 'Tell us your dates and who is travelling, and we will suggest the villa that suits you.', 'View the villas', $url( 'stay', '/es/alojamiento/', '/stay/' ) );
+		}
+		$contacto = $url( 'contact', '/es/contacto/', '/contact/' );
+		$botones  = sprintf( '<a class="wp-element-button" href="%s">%s</a>', esc_url( $t[4] ), esc_html( $t[3] ) );
+		$botones .= sprintf( '<a class="wp-element-button mis-cta__sec" href="%s">%s</a>', esc_url( $contacto ), esc_html( $es ? 'Habla con nosotros' : 'Talk to us' ) );
+		$wa = function_exists( 'mis_contact' ) ? mis_contact( 'whatsapp' ) : '';
+		if ( '' !== $wa ) {
+			$botones .= sprintf( '<a class="mis-cta__wa" href="https://wa.me/%s" rel="noopener" target="_blank">WhatsApp · %s</a>', esc_attr( ltrim( mis_contact_digits( $wa ), '+' ) ), esc_html( $wa ) );
+		}
+
+		// Persona de contacto (huéspedes o propietarios), si está configurada.
+		$quien = '';
+		if ( function_exists( 'mis_person' ) ) {
+			$para   = $owners ? 'owners' : 'guests';
+			$nombre = (string) mis_person( $para, 'name' );
+			$foto   = (int) mis_person( $para, 'photo' );
+			if ( '' !== $nombre ) {
+				$rol   = (string) mis_person( $para, $es ? 'role_es' : 'role_en' );
+				$quien = sprintf(
+					'<div class="mis-cta__quien">%s<p><strong>%s</strong>%s</p></div>',
+					$foto ? wp_get_attachment_image( $foto, 'medium', false, array( 'class' => 'mis-cta__foto', 'alt' => $nombre, 'loading' => 'lazy' ) ) : '',
+					esc_html( $nombre ),
+					'' !== $rol ? '<br>' . esc_html( $rol ) : ''
+				);
+			}
+		}
+
+		return sprintf(
+			'<aside class="mis-cta%s"><div class="mis-cta__in"><div class="mis-cta__texto"><p class="mis-eyebrow">%s</p><h2 class="mis-cta__titulo">%s</h2><p class="mis-cta__lead">%s</p><div class="mis-cta__botones">%s</div></div>%s</div></aside>',
+			'' !== $quien ? ' mis-cta--persona' : '',
+			esc_html( $t[0] ),
+			esc_html( $t[1] ),
+			esc_html( $t[2] ),
+			$botones,
+			$quien
+		);
+	}
+);
