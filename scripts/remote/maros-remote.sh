@@ -28,6 +28,9 @@ if [[ "$ACCION" == "entradas" ]]; then
 	[[ -n "${4:-}" && -f "$f" ]] || { echo "✗ No encuentro $f (¿MIS_PATH?)"; exit 1; }
 	echo "→ Entradas del Journal de la web actual"
 	wp eval-file "$f"
+	# Plan de redirecciones (Julio, 30-11-2026): /journal/<slug>/ y /es/blog/<slug>/ (mis-contenido/includes/journal.php).
+	wp rewrite structure '/journal/%postname%/'
+	wp rewrite flush  # el .htaccess lo escribe deploy.sh
 fi
 
 if [[ "$ACCION" == "servicios" ]]; then

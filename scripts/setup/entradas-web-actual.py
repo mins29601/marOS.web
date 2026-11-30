@@ -17,8 +17,8 @@ sin procesar. Aquí se pasan a HTML normal:
 - el resto de shortcodes de maquetación (filas, columnas, espacios) se quitan y cierran párrafo;
 - un título que se queda sin nada debajo (encima de una rejilla quitada) también se quita.
 
-Enlaces internos: /?p=ID se resuelve en la web actual; los que van a otra entrada importada quedan
-en /<slug>/; los demás toman el destino de redirects/redirects.csv. Los que no tienen destino
+Enlaces internos: /?p=ID se resuelve en la web actual; los que van a otra entrada importada pasan a
+/journal/<slug>/ o /es/blog/<slug>/; los demás toman el destino de redirects/redirects.csv. Los que no tienen destino
 se dejan con su ruta (redirigirán en el lanzamiento) y se anotan en «enlaces_sin_destino».
 
 Uso (necesita beautifulsoup4 y lxml):
@@ -169,6 +169,12 @@ def destino_de_id(pid: str) -> str:
     return ""
 
 
+def url_journal(ruta: str) -> str:
+    """URL nueva de una entrada: /journal/<slug>/ o /es/blog/<slug>/ (plan de redirecciones)."""
+    slug = ruta.rstrip("/").split("/")[-1]
+    return f"/es/blog/{slug}/" if ruta.startswith("/es/") else f"/journal/{slug}/"
+
+
 def cambiar_enlaces(h: str, propias: set, redirecciones: dict, sin_destino: list) -> str:
     sopa = BeautifulSoup(f"<div id='raiz'>{h}</div>", "lxml")
     for a in sopa.find_all("a", href=True):
@@ -178,8 +184,8 @@ def cambiar_enlaces(h: str, propias: set, redirecciones: dict, sin_destino: list
         if url.path in ("", "/") and re.fullmatch(r"p=\d+", url.query or ""):
             url = urllib.parse.urlsplit(destino_de_id(url.query[2:]))
         ruta = url.path if url.path.endswith("/") else url.path + "/"
-        if ruta in propias:
-            a["href"] = ruta
+        if ruta in propias:  # otra entrada importada: su URL en el Journal
+            a["href"] = url_journal(ruta)
         elif ruta in redirecciones:
             a["href"] = redirecciones[ruta]
         else:
