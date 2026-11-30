@@ -1,0 +1,37 @@
+<!-- wp:template-part {"slug":"header","tagName":"header"} /-->
+<!-- wp:group {"tagName":"main","className":"mis-journal","layout":{"type":"constrained","contentSize":"1328px"},"style":{"spacing":{"padding":{"left":"var:preset|spacing|medium","right":"var:preset|spacing|medium","bottom":"var:preset|spacing|xx-large"}}}} -->
+<main class="wp-block-group mis-journal" style="padding-right:var(--wp--preset--spacing--medium);padding-bottom:var(--wp--preset--spacing--xx-large);padding-left:var(--wp--preset--spacing--medium)">
+<!-- wp:group {"className":"mis-journal__intro","layout":{"type":"default"}} -->
+<div class="wp-block-group mis-journal__intro">
+<!-- wp:paragraph {"className":"mis-eyebrow"} --><p class="mis-eyebrow">Marbella in Style</p><!-- /wp:paragraph -->
+<!-- wp:heading {"level":1,"fontSize":"xx-large"} --><h1 class="wp-block-heading has-xx-large-font-size">[mis_t en="Journal" es="Blog"]</h1><!-- /wp:heading -->
+<!-- wp:paragraph {"className":"mis-journal__lead"} --><p class="mis-journal__lead">[mis_t en="Guides, ideas and news from our team in Marbella." es="Guías, ideas y novedades de nuestro equipo en Marbella."]</p><!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:query {"queryId":1,"query":{"perPage":13,"pages":0,"offset":0,"postType":"post","order":"desc","orderBy":"date","inherit":true},"align":"wide","className":"mis-journal-grid"} -->
+<div class="wp-block-query alignwide mis-journal-grid">
+<!-- wp:post-template {"layout":{"type":"grid","columnCount":3,"minimumColumnWidth":"18rem"}} -->
+<!-- wp:group {"className":"mis-card mis-card--entrada","layout":{"type":"default"}} -->
+<div class="wp-block-group mis-card mis-card--entrada">
+<!-- wp:post-featured-image {"isLink":true,"aspectRatio":"3/2"} /-->
+<!-- wp:group {"className":"mis-card__body","layout":{"type":"default"}} -->
+<div class="wp-block-group mis-card__body">
+<!-- wp:post-date {"className":"mis-eyebrow"} /-->
+<!-- wp:post-title {"isLink":true,"level":2} /-->
+<!-- wp:post-excerpt {"excerptLength":24,"className":"mis-muted"} /-->
+</div>
+<!-- /wp:group -->
+</div>
+<!-- /wp:group -->
+<!-- /wp:post-template -->
+<!-- wp:query-pagination {"paginationArrow":"arrow","className":"mis-journal-pages","layout":{"type":"flex","justifyContent":"center"}} -->
+<!-- wp:query-pagination-previous /-->
+<!-- wp:query-pagination-numbers /-->
+<!-- wp:query-pagination-next /-->
+<!-- /wp:query-pagination -->
+<!-- wp:query-no-results --><!-- wp:paragraph --><p>[mis_t en="Coming soon." es="Próximamente."]</p><!-- /wp:paragraph --><!-- /wp:query-no-results -->
+</div>
+<!-- /wp:query -->
+</main>
+<!-- /wp:group -->
+<!-- wp:template-part {"slug":"footer","tagName":"footer"} /-->
