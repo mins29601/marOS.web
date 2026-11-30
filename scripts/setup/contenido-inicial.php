@@ -263,11 +263,7 @@ foreach ( $owner_children as $c ) {
 	);
 }
 
-mis_setup_pair(
-	'post',
-	array( 'marbella-guide-first-day', 'Your first day in Marbella', mis_p( 'A sample journal post: breakfast in the old town, a walk on the promenade and sunset in Puerto Banús.' ) ),
-	array( 'guia-marbella-primer-dia', 'Tu primer día en Marbella', mis_p( 'Entrada de ejemplo: desayuno en el casco antiguo, paseo marítimo y atardecer en Puerto Banús.' ) )
-);
+// Las entradas del Journal las carga entradas-web-actual.php (las de la web actual que se conservan).
 
 // Portada y blog: Polylang usa la traducción de cada página.
 update_option( 'show_on_front', 'page' );

@@ -60,6 +60,7 @@ Con el entorno arrancado, dos comandos dejan la web navegable en inglés y espa�
 ```bash
 npm run wp -- maros sync --publish
 npm run wp -- eval-file wp-content/mis-scripts/setup/contenido-inicial.php
+npm run wp -- eval-file wp-content/mis-scripts/setup/entradas-web-actual.php
 npm run wp -- eval-file wp-content/mis-scripts/setup/zonas.php
 npm run wp -- eval-file wp-content/mis-scripts/setup/servicios.php
 npm run wp -- eval-file wp-content/mis-scripts/setup/opiniones-tours.php
@@ -75,6 +76,11 @@ npm run wp -- eval-file wp-content/mis-scripts/setup/slugs-idioma.php
 - `contenido-inicial.php` crea zonas, tipos de servicio, el servicio de ejemplo de Eventos, las páginas
   del mapa del sitio (spec 005), los formularios de Contact Form 7 y los menús de cada idioma. Es
   idempotente y los textos son de ejemplo.
+- `entradas-web-actual.php` carga en el Journal las 21 entradas de la web actual que se conservan
+  tal cual (spec 004 de marOS.content): mismo slug, fecha e idioma, traducciones enlazadas y las fotos
+  copiadas a la Biblioteca. Los textos están en `entradas-web-actual.json`, que genera
+  `entradas-web-actual.py` desde la web actual (quita los shortcodes del maquetador y pasa los enlaces
+  internos a las URLs nuevas). No pisa una entrada que ya exista (`… entradas-web-actual.php forzar`).
 - `zonas.php` crea las zonas que no crea el contenido inicial (New Golden Mile y 8 más), escribe la guía en inglés y español
   de las 13 y las añade a los menús. No pisa una guía que ya tenga texto (`… zonas.php forzar` para reescribirla).
 - `servicios.php` carga los servicios de la web actual (16, con sus fotos y sus categorías para los filtros de
