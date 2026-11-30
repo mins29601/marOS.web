@@ -1136,6 +1136,14 @@ html.mis-no-scroll { overflow: hidden; }
 .mis-zcard__tags { font-family: var(--mis-label-font); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--wp--preset--color--secondary); }
 .mis-zcard__text { font-size: var(--wp--preset--font-size--small); line-height: 1.5; }
 .mis-zcard:hover .mis-zcard__text { text-decoration: underline; text-underline-offset: 0.2em; }
+.mis-zcard__foot { font-size: var(--wp--preset--font-size--small); font-weight: 500; }
+/* Experiencias y Concierge (page-listado.html): el mismo índice que Zonas; la franja de la persona sigue a la rejilla. */
+.mis-listado-page .mis-zcard__name { font-size: var(--wp--preset--font-size--medium); }
+/* Fotos de distintas épocas y cámaras: un mismo tratamiento suave las iguala en los índices (opción B,
+   30-11-2026). Solo CSS: la foto original no cambia. La ilustración de las zonas no lo lleva. */
+.mis-zonas-page .mis-zcard__img:not(.mis-zona-sintetica),
+.mis-listado-page .mis-zcard__img:not(.mis-zona-sintetica),
+.mis-zona-cover__img:not(.mis-zona-sintetica) { filter: saturate(.72) contrast(.9) brightness(1.04) sepia(.12); }
 
 /* Otras zonas: tira horizontal que se desliza */
 .mis-zstrip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 62%); gap: 1.25rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: calc(var(--wp--preset--spacing--medium) * -1); padding-inline: var(--wp--preset--spacing--medium); scroll-padding-inline: var(--wp--preset--spacing--medium); }

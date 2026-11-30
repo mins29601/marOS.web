@@ -142,16 +142,17 @@ function mis_zona_tarjeta( WP_Term $term, string $heading = 'h3' ): string {
 	$resumen  = (string) get_term_meta( $term->term_id, 'zona_resumen', true );
 	$link     = get_term_link( $term );
 
-	return sprintf(
-		'<a class="mis-zcard" href="%1$s" data-perfiles="%2$s"><span class="mis-zcard__ph">%3$s%4$s<%5$s class="mis-zcard__name">%6$s</%5$s></span>%7$s%8$s</a>',
-		esc_url( is_wp_error( $link ) ? '' : $link ),
-		esc_attr( implode( ' ', $perfiles ) ),
-		mis_zona_img( $term, 'large', array( 'loading' => 'lazy', 'class' => 'mis-zcard__img' ) ),
-		$n ? '<span class="mis-zcard__count">' . esc_html( mis_zona_n_propiedades( $n ) ) . '</span>' : '',
-		tag_escape( $heading ),
-		esc_html( $term->name ),
-		$tags ? '<span class="mis-zcard__tags">' . esc_html( implode( ' · ', $tags ) ) . '</span>' : '',
-		'' !== $resumen ? '<span class="mis-zcard__text">' . esc_html( $resumen ) . '</span>' : ''
+	return mis_tarjeta(
+		array(
+			'url'     => is_wp_error( $link ) ? '' : $link,
+			'img'     => mis_zona_img( $term, 'large', array( 'loading' => 'lazy', 'class' => 'mis-zcard__img' ) ),
+			'name'    => $term->name,
+			'badge'   => $n ? mis_zona_n_propiedades( $n ) : '',
+			'tags'    => implode( ' · ', $tags ),
+			'text'    => $resumen,
+			'filters' => $perfiles,
+			'heading' => $heading,
+		)
 	);
 }
 
@@ -211,14 +212,7 @@ add_shortcode(
 				'Trece zonas de Marbella a Estepona, cada una con su ritmo. Elige por playa, golf o por tenerlo todo a pie, y mira las casas que gestionamos allí.'
 			);
 		}
-		return sprintf(
-			'<div class="mis-zona-cover%s">%s<div class="mis-zona-cover__in"><p class="mis-eyebrow">%s</p><h1 class="mis-zona-cover__title">%s</h1>%s</div></div>',
-			$img ? '' : ' mis-zona-cover--sin-foto',
-			$img,
-			esc_html( $eyebrow ),
-			esc_html( $title ),
-			'' !== $lead ? '<p class="mis-zona-cover__lead">' . esc_html( $lead ) . '</p>' : ''
-		);
+		return mis_portada_html( $img, $eyebrow, $title, $lead );
 	}
 );
 
@@ -376,23 +370,19 @@ add_shortcode(
 		if ( ! $zonas ) {
 			return '';
 		}
-		$chips = '';
+		$filtros = array();
 		if ( 'no' !== $atts['filtros'] ) {
 			$usados = array();
 			foreach ( $zonas as $z ) {
 				$usados = array_merge( $usados, mis_zona_perfiles_de( $z->term_id ) );
 			}
-			$buttons = '<button type="button" data-perfil="" aria-pressed="true">' . esc_html( mis_zona_t( 'All areas', 'Todas' ) ) . '</button>';
 			foreach ( mis_zona_perfiles() as $key => $names ) {
 				if ( in_array( $key, $usados, true ) ) {
-					$buttons .= '<button type="button" data-perfil="' . esc_attr( $key ) . '" aria-pressed="false">' . esc_html( $names[ mis_zona_es() ? 1 : 0 ] ) . '</button>';
+					$filtros[ $key ] = $names[ mis_zona_es() ? 1 : 0 ];
 				}
 			}
-			$chips = '<div class="mis-zfilters" role="group" aria-label="' . esc_attr( mis_zona_t( 'Filter areas', 'Filtrar zonas' ) ) . '">' . $buttons . '</div>';
 		}
-		$grid = '<div class="mis-zgrid">' . implode( '', array_map( static fn( $t ) => mis_zona_tarjeta( $t ), $zonas ) ) . '</div>';
-		$js   = $chips ? '<script>(function(s){var f=s.previousElementSibling.previousElementSibling,g=s.previousElementSibling;f.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;f.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",String(x===b));});var p=b.dataset.perfil;g.querySelectorAll(".mis-zcard").forEach(function(c){c.hidden=!!p&&(" "+c.dataset.perfiles+" ").indexOf(" "+p+" ")<0;});});})(document.currentScript);</script>' : '';
-		return '<div class="mis-zonas">' . $chips . $grid . $js . '</div>';
+		return mis_listado( array_map( static fn( $t ) => mis_zona_tarjeta( $t ), $zonas ), $filtros, mis_zona_t( 'All areas', 'Todas' ), mis_zona_t( 'Filter areas', 'Filtrar zonas' ) );
 	}
 );
 

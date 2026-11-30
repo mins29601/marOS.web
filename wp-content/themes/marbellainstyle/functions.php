@@ -362,7 +362,8 @@ add_shortcode(
 );
 
 /**
- * Una plantilla del tema con el slug de la página (page-areas.html, page-zonas.html) gana a la plantilla
+ * Una plantilla del tema con el slug de la página (page-areas.html, page-zonas.html; page-listado.html
+ * para Experiencias y Concierge) gana a la plantilla
  * elegida en la página. Areas y Zonas se crearon con «page-no-title» (de Ollie), que estrecha el
  * contenido a 760 px: la rejilla de zonas salía más estrecha que la cabecera y el resto de la web, y
  * sin la portada de la plantilla (Julio, 24-11-2026).
@@ -375,6 +376,10 @@ add_filter(
 			return $templates;
 		}
 		$slug = 'page-' . $page->post_name;
+		// Experiencias y Concierge llevan el diseño de Zonas (Julio, 30-11-2026): page-listado.html.
+		if ( function_exists( 'mis_listado_paginas' ) && isset( mis_listado_paginas()[ preg_replace( '/-(es|en)$/', '', $page->post_name ) ] ) ) {
+			$slug = 'page-listado';
+		}
 		if ( ! file_exists( get_stylesheet_directory() . '/templates/' . $slug . '.html' ) ) {
 			return $templates;
 		}
