@@ -479,7 +479,7 @@ class Maros_Search {
 	 * debajo; en el móvil, la barra de la portada, que abre el formulario con los filtros en un panel
 	 * desde abajo. Envía por GET a Alojamiento.
 	 */
-	public static function form(): string {
+	public static function form( $atts = array() ): string {
 		static $n = 0;
 		++$n;
 		$es     = mis_search_is_es();
@@ -534,7 +534,9 @@ class Maros_Search {
 		$html .= '<p class="mis-search__error" role="alert" hidden>' . $t( 'Choose a departure date after the arrival date.', 'Elige una salida posterior a la llegada.' ) . '</p>';
 		$html .= '</form>';
 		wp_enqueue_script( 'maros-search' );
-		if ( ! self::is_stay_page() ) {
+		// La barra va en Alojamiento y en la portada ([mis_search], Julio, 30-11-2026: «el mismo
+		// buscador para la home»).
+		if ( ! self::is_stay_page() && empty( $atts['bar'] ) ) {
 			return $html;
 		}
 
@@ -550,7 +552,6 @@ class Maros_Search {
 			. '<span class="mis-qs__cell"><span class="mis-qs__label">' . $t( 'Guests', 'Huéspedes' ) . '</span><span class="mis-qs__value" data-qs="guests">' . ( $p['guests'] ? (int) $p['guests'] : $t( 'Any', 'Cualquiera' ) ) . '</span></span>'
 			. '<span class="mis-qs__go" aria-hidden="true">' . str_replace( 'class="mis-search__icon" ', '', $icon ) . '</span>'
 			. '<span class="screen-reader-text">' . $t( 'Search homes', 'Buscar casas' ) . '</span>'
-			. '</button>'
 			. '</button>';
 		$top   = '<div class="mis-qs__top"><strong>' . $t( 'Your stay', 'Tu estancia' ) . '</strong><button type="button" class="mis-qs__close" aria-label="' . esc_attr( $es ? 'Cerrar' : 'Close' ) . '">×</button></div>';
 		// Panel del móvil: el script de la portada (tema). Se registra después; la cola lo espera.

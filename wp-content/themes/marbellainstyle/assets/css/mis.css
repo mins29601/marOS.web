@@ -954,6 +954,12 @@ body:has(.mis-sticky-cta) .mis-footer { padding-bottom: 5rem !important; }
 	/* Barra y calendario centrados (Julio, 25-11-2026) */
 	.mis-search--full .mis-search__cal { left: 50%; transform: translateX(-50%); width: min(360px, calc(100vw - 2rem)); padding: 1.25rem 1.5rem; border: 0; border-radius: 24px; box-shadow: 0 8px 28px rgba(0, 0, 0, .16); }
 	.mis-search--full .mis-search__cal.is-pair { width: min(760px, calc(100vw - 2rem)); padding: 1.5rem 2rem; }
+	/* Portada: el mismo buscador sobre la foto, alineado a la izquierda con el título (Julio, 30-11-2026) */
+	.mis-hero .mis-search--full { margin: 0; }
+	.mis-hero .mis-search--full .mis-search__row { margin-inline: 0; border-color: transparent; box-shadow: 0 10px 28px rgba(0, 0, 0, .25); }
+	/* La barra está al pie de la foto: el calendario y los huéspedes se abren hacia arriba, sobre el título */
+	.mis-hero .mis-search--full .mis-search__cal { top: auto !important; bottom: calc(100% + 10px); left: 0; transform: none; color: var(--wp--preset--color--main); }
+	.mis-hero .mis-search--full .mis-search__pop { top: auto; bottom: calc(100% + 10px); color: var(--wp--preset--color--main); }
 	.mis-cal.is-pair .mis-cal__hint { text-align: center; margin-top: 0; }
 	.mis-cal.is-pair .mis-cal__months { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
 	.mis-search--full .mis-cal__grid button { border-radius: 50%; }
