@@ -41,6 +41,10 @@ function mis_portada_html( string $img, string $eyebrow, string $title, string $
  */
 function mis_tarjeta( array $a ): string {
 	$a = $a + array( 'url' => '', 'img' => '', 'name' => '', 'badge' => '', 'tags' => '', 'text' => '', 'foot' => '', 'filters' => array(), 'heading' => 'h3' );
+	// Sin foto: la ilustración de las zonas, para que no quede un hueco beige entre fotos.
+	if ( '' === $a['img'] && function_exists( 'mis_zona_sintetica' ) ) {
+		$a['img'] = mis_zona_sintetica( (string) $a['url'], array(), 'mis-zcard__img' );
+	}
 	return sprintf(
 		'<a class="mis-zcard" href="%1$s" data-f="%2$s"><span class="mis-zcard__ph">%3$s%4$s<%5$s class="mis-zcard__name">%6$s</%5$s></span>%7$s%8$s%9$s</a>',
 		esc_url( $a['url'] ),
