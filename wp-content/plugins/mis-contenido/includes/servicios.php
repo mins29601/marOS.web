@@ -7,7 +7,7 @@
  *  [mis_servicios_tipos]  Tarjetas de los tipos de servicio del idioma actual (Inicio y Servicios).
  *  [mis_servicio_tipo]    Portada de un tipo: título, texto y sus servicios.
  *  [mis_servicios_listado] Todos los servicios del idioma actual con botones para filtrarlos por
- *                          categoría (categoria-servicio), como el listado de Experiencias.
+ *                          categoría (categoria-servicio), con las tarjetas y filtros de Zonas.
  *
  * Los textos se cargan con scripts/setup/servicios.php desde los borradores de marOS.content.
  *
@@ -155,16 +155,18 @@ function mis_servicio_categorias(): array {
 	);
 }
 
-/** Tarjeta del listado de servicios. */
+/** Tarjeta del listado de servicios: la tarjeta vertical de Zonas (mis_tarjeta, listados.php). */
 function mis_servicio_tarjeta( string $url, int $foto, string $tipo, string $titulo, string $texto, array $cats ): string {
-	$out = '<div class="mis-card" data-cats="' . esc_attr( implode( ' ', $cats ) ) . '">';
-	if ( $foto ) {
-		$out .= '<a class="mis-card__foto" href="' . esc_url( $url ) . '" tabindex="-1" aria-hidden="true">' . wp_get_attachment_image( $foto, 'medium_large', false, array( 'alt' => '', 'loading' => 'lazy' ) ) . '</a>';
-	}
-	$out .= $tipo ? '<p class="mis-eyebrow">' . esc_html( $tipo ) . '</p>' : '';
-	$out .= '<h3 class="wp-block-post-title"><a href="' . esc_url( $url ) . '">' . esc_html( $titulo ) . '</a></h3>';
-	$out .= $texto ? '<p class="mis-muted">' . esc_html( $texto ) . '</p>' : '';
-	return $out . '</div>';
+	return mis_tarjeta(
+		array(
+			'url'     => $url,
+			'img'     => $foto ? wp_get_attachment_image( $foto, 'large', false, array( 'class' => 'mis-zcard__img', 'alt' => '', 'loading' => 'lazy', 'sizes' => '(min-width: 1024px) 33vw, (min-width: 600px) 50vw, 100vw' ) ) : '',
+			'name'    => $titulo,
+			'badge'   => $tipo,
+			'text'    => $texto,
+			'filters' => $cats,
+		)
+	);
 }
 
 add_shortcode(
@@ -209,27 +211,18 @@ add_shortcode(
 		if ( ! $cards ) {
 			return '';
 		}
-		$out    = '';
-		$usadas = array_unique( $usadas );
-		$chips  = '';
+		$usadas  = array_unique( $usadas );
+		$filtros = array();
 		foreach ( mis_servicio_categorias() as $slug => $names ) {
 			if ( ! in_array( $slug, $usadas, true ) ) {
 				continue;
 			}
 			// El nombre editado en WordPress manda sobre el de mis_servicio_categorias().
-			$term   = get_term_by( 'slug', $es ? $slug . '-es' : $slug, 'categoria-servicio' );
-			$nombre = $term ? wp_specialchars_decode( $term->name ) : $names[ $es ? 1 : 0 ];
-			$chips .= '<button type="button" class="mis-chip" data-tipo="' . esc_attr( $slug ) . '" aria-pressed="false">' . esc_html( $nombre ) . '</button>';
+			$term             = get_term_by( 'slug', $es ? $slug . '-es' : $slug, 'categoria-servicio' );
+			$filtros[ $slug ] = $term ? wp_specialchars_decode( $term->name ) : $names[ $es ? 1 : 0 ];
 		}
-		if ( $chips ) {
-			$out .= '<div class="mis-tour-filters" role="group" aria-label="' . esc_attr( $es ? 'Filtrar servicios' : 'Filter services' ) . '">';
-			$out .= '<button type="button" class="mis-chip is-active" data-tipo="" aria-pressed="true">' . esc_html( $es ? 'Todos' : 'All' ) . '</button>' . $chips . '</div>';
-		}
-		$out .= '<div class="mis-servicios-listado">' . implode( '', $cards ) . '</div>';
-		// Filtra las tarjetas por data-cats y guarda el filtro en #<categoría>, como en Experiencias (sin
-		// «&&»: wptexturize lo estropea si el shortcode va en un bloque Shortcode).
-		$out .= "<script>(function(){var w=document.currentScript.parentElement,b=w.querySelector('.mis-tour-filters'),g=w.querySelector('.mis-servicios-listado');if(!b||!g)return;function f(t){b.querySelectorAll('.mis-chip').forEach(function(c){var on=c.dataset.tipo===t;c.classList.toggle('is-active',on);c.setAttribute('aria-pressed',on);});g.querySelectorAll('.mis-card').forEach(function(c){c.hidden=t?(' '+c.dataset.cats+' ').indexOf(' '+t+' ')===-1:false;});}b.addEventListener('click',function(e){var c=e.target.closest('.mis-chip');if(!c)return;f(c.dataset.tipo);history.replaceState(null,'',c.dataset.tipo?'#'+c.dataset.tipo:location.pathname+location.search);});var h=location.hash.slice(1);if(h)if(b.querySelector('[data-tipo=\"'+CSS.escape(h)+'\"]'))f(h);})();</script>";
-		return '<div class="mis-servicios alignwide">' . $out . '</div>';
+		// Filtros y tarjetas como en Zonas; el filtro elegido se guarda en #<categoría>.
+		return mis_listado( $cards, $filtros, $es ? 'Todos' : 'All', $es ? 'Filtrar servicios' : 'Filter services' );
 	}
 );
 
