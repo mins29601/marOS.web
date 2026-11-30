@@ -1,10 +1,10 @@
 # Se ejecuta EN EL SERVIDOR de IONOS a través de .github/workflows/maros-staging.yml (no a mano).
-# Argumentos: WP_PATH acción (status|sync|seo|zonas|opiniones|servicios|slugs|idiomas|publicar) [id de marOS] [MIS_PATH]. Antes, el workflow antepone MIS_PHP y php-bin.sh.
+# Argumentos: WP_PATH acción (status|sync|seo|zonas|opiniones|entradas|servicios|slugs|idiomas|publicar) [id de marOS] [MIS_PATH]. Antes, el workflow antepone MIS_PHP y php-bin.sh.
 set -euo pipefail
 WP="$HOME/$1"; ACCION="$2"; ID="${3:-}"; MIS="$HOME/${4:-}"
 wp() { "$PHPBIN" "$WPCLI" --path="$WP" "$@"; }
 
-wp maros status || [[ "$ACCION" == "seo" || "$ACCION" == "zonas" || "$ACCION" == "opiniones" || "$ACCION" == "servicios" || "$ACCION" == "slugs" ]]  # estas acciones no necesitan marOS
+wp maros status || [[ "$ACCION" == "seo" || "$ACCION" == "zonas" || "$ACCION" == "opiniones" || "$ACCION" == "entradas" || "$ACCION" == "servicios" || "$ACCION" == "slugs" ]]  # estas acciones no necesitan marOS
 
 if [[ "$ACCION" == "zonas" ]]; then
 	# Reescribe las 13 guías con el texto del código desplegado: pisa lo editado a mano en WordPress.
@@ -19,6 +19,14 @@ if [[ "$ACCION" == "opiniones" ]]; then
 	f="$MIS/current/scripts/setup/opiniones-web-actual.php"
 	[[ -n "${4:-}" && -f "$f" ]] || { echo "✗ No encuentro $f (¿MIS_PATH?)"; exit 1; }
 	echo "→ Opiniones de la web actual"
+	wp eval-file "$f"
+fi
+
+if [[ "$ACCION" == "entradas" ]]; then
+	# Entradas del Journal que se conservan de la web actual. Idempotente: no toca las que ya estén.
+	f="$MIS/current/scripts/setup/entradas-web-actual.php"
+	[[ -n "${4:-}" && -f "$f" ]] || { echo "✗ No encuentro $f (¿MIS_PATH?)"; exit 1; }
+	echo "→ Entradas del Journal de la web actual"
 	wp eval-file "$f"
 fi
 
