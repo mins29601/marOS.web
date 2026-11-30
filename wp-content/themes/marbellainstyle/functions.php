@@ -102,10 +102,17 @@ add_shortcode(
  * Envía a Alojamiento con ?checkin=AAAA-MM-DD&checkout=AAAA-MM-DD&guests=N, las rutas del
  * estudio de URLs (spec 005). Alojamiento filtra el listado con esos parámetros y pinta el
  * buscador completo (marOS Connector, includes/search.php).
+ *
+ * Es el mismo buscador de Alojamiento (Julio, 30-11-2026): en escritorio, la barra redonda con el
+ * calendario de dos meses y los huéspedes con − / +; en el móvil, la barra que abre el panel. Lo de
+ * abajo queda solo por si marOS Connector no está activo.
  */
 add_shortcode(
 	'mis_search',
 	static function () {
+		if ( class_exists( 'Maros_Search' ) ) {
+			return Maros_Search::form( array( 'bar' => true ) );
+		}
 		$guests = '';
 		for ( $n = 1; $n <= 16; $n++ ) {
 			$guests .= sprintf( '<option value="%1$d"%2$s>%1$d</option>', $n, 2 === $n ? ' selected' : '' );

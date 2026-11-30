@@ -113,7 +113,7 @@
 		// Huéspedes en escritorio: botón con «− 2 +» en una ventanita, como Airbnb. El desplegable
 		// sigue en el formulario (es el que se envía) y es el que se ve en el panel del móvil.
 		var guests = form.querySelector( 'select[name=guests]' );
-		if ( guests && form.closest( '.mis-stay-search' ) ) {
+		if ( guests && form.closest( '.mis-qs' ) ) {
 			var es = /^es/i.test( document.documentElement.lang || '' );
 			var field = guests.closest( '.mis-search__field' );
 			var max = guests.options.length - 1;
