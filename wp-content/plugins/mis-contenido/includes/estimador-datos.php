@@ -24,6 +24,27 @@ defined( 'ABSPATH' ) || exit;
 
 return array(
 	'fuente'   => 'PriceLabs',
+	// Tipo de cada estudio (versión 4 del prototipo, 1-12-2026): suposición del hilo de la
+	// calculadora, pendiente de que Julio la confirme.
+	'tipos'    => array(
+		'La Resina'         => 'villa',
+		'Nueva Atalaya'     => 'villa',
+		'Nueva Atalaya (2)' => 'villa',
+		'Avenida del Prado' => 'villa',
+		'El Rosario'        => 'villa',
+		'El Rosario (2)'    => 'villa',
+		'Guadalmina'        => 'villa',
+		'Guadalmina (2)'    => 'villa',
+		'Benamara'          => 'villa',
+		'Puente Romano'     => 'apartment',
+		'Playa Esmeralda'   => 'apartment',
+		'Alhambra del Mar'  => 'apartment',
+		'Acqua Gardens'     => 'apartment',
+		'Samara'            => 'apartment',
+		'La Cala de Mijas'  => 'apartment',
+		'Río Real'          => 'apartment',
+		'Alya Mijas'        => 'townhouse',
+	),
 	'estudios' => array(
 		array( 'Puente Romano', 2, 'golden-mile', array( 6274, 3701, 6460, 5596, 9422, 10734, 15783, 15949, 8559, 9438, 5653, 5856 ), array( 6536, 4338, 6580, 9052, 11118, 13463, 18866, 19102, 9785, 10797, 6714, 7241 ), array( 219, 231, 220, 321, 375, 396, 536, 550, 418, 358, 239, 278 ), array( 235, 263, 252, 377, 473, 526, 679, 781, 504, 415, 292, 302 ), array( 100.0, 94.1, 100.0, 88.9, 91.2, 100.0, 100.0, 96.7, 100.0, 96.9, 98.2, 100.0 ), 4, array( 5514, 2563, 5600, 4630, 6887, 10549, 14017, 15478, 7250, 7273, 4374, 4739 ), array( 214, 211, 212, 294, 339, 364, 502, 534, 362, 337, 225, 260 ) ),
 		array( 'Playa Esmeralda', 3, 'golden-mile', array( 741, 0, 0, 9709, 5302, 12210, 18496, 22631, 4750, 9561, 490, 0 ), array( 1932, 1542, 3543, 10447, 6436, 12646, 19526, 26431, 5906, 10649, 2255, 1237 ), array( 124, 0, 0, 571, 339, 722, 736, 754, 336, 330, 122, 0 ), array( 322, 62, 126, 614, 589, 739, 763, 911, 564, 458, 305, 124 ), array( 9.7, 0, 0, 73.9, 45.0, 69.2, 92.9, 96.7, 35.3, 80.0, 6.2, 0 ), 3, array( 0, 0, 0, 6682, 3374, 11774, 16977, 14828, 2375, 4780, 0, 0 ), array( 0, 0, 0, 426, 299, 705, 666, 549, 168, 165, 0, 0 ) ),

@@ -6,16 +6,16 @@
  *
  *  - La página pone el título de la sección (#estimator / #estimador) y la nota de que es una
  *    estimación de mercado, no una promesa (scripts/setup/propietarios.php).
- *  - Aquí: zona, tipo y dormitorios; tres escenarios (bajo, medio, alto, sin nombrar percentiles),
+ *  - Aquí: zona, tipo y dormitorios (el tipo cambia la estimación, prototipo v4); tres escenarios (bajo, medio, alto, sin nombrar percentiles),
  *    tarifa media por noche, ocupación, mejor mes, anuncios comparables, ingresos mes a mes,
  *    «Powered by PriceLabs» y el formulario de la proyección detallada (Contact Form 7,
  *    «proyeccion-en/es», con lo elegido en campos ocultos).
  *
  * Los estudios de PriceLabs se quedan en el servidor (estimador-datos.php); al navegador solo
- * llegan los agregados por zona y tramo de dormitorios, ya redondeados: ingresos a 5.000 €, tarifa a
- * 25 €, ocupación a 5 puntos y meses a 100 €. Regla del prototipo: si la zona no tiene estudios en
- * ese tramo, se muestra toda la costa y se avisa; menos de 10 anuncios comparables, «muestra
- * pequeña».
+ * llegan los agregados por zona, tipo y tramo de dormitorios, ya redondeados: ingresos a 5.000 €,
+ * tarifa a 25 €, ocupación a 5 puntos y meses a 100 €. Si no hay estudios de la zona y el tipo, se
+ * busca el tipo en toda la costa, luego la zona con todos los tipos y por último toda la costa, con
+ * su aviso; menos de 10 anuncios comparables, «muestra pequeña».
  *
  * Solo para pruebas hasta que PriceLabs confirme que permite mostrar sus datos en una web pública.
  *
@@ -36,6 +36,15 @@ function mis_est_zonas(): array {
 	);
 }
 
+/** Tipos de vivienda: clave => [inglés, español]. */
+function mis_est_tipos(): array {
+	return array(
+		'villa'     => array( 'Villa', 'Villa' ),
+		'apartment' => array( 'Apartment or penthouse', 'Apartamento o ático' ),
+		'townhouse' => array( 'Townhouse', 'Adosado' ),
+	);
+}
+
 /** Tramos de dormitorios: clave => [mín, máx]. */
 function mis_est_tramos(): array {
 	return array(
@@ -47,7 +56,7 @@ function mis_est_tramos(): array {
 
 /** Agregados por zona y tramo, listos para el navegador. Se cachean un día. */
 function mis_est_agregados(): array {
-	$cache = get_transient( 'mis_est_agregados_v1' );
+	$cache = get_transient( 'mis_est_agregados_v3' );
 	if ( is_array( $cache ) ) {
 		return $cache;
 	}
@@ -58,6 +67,7 @@ function mis_est_agregados(): array {
 			continue;
 		}
 		$estudios[] = array(
+			'type'  => $datos['tipos'][ $e[0] ] ?? '',
 			'beds'  => (int) $e[1],
 			'zone'  => $e[2],
 			'rev50' => $e[3],
@@ -74,12 +84,24 @@ function mis_est_agregados(): array {
 	$r   = static fn( float $v, int $paso ): int => (int) ( round( $v / $paso ) * $paso );
 	$out = array();
 	foreach ( array_keys( mis_est_zonas() ) as $zona ) {
+		foreach ( array_keys( mis_est_tipos() ) as $tipo ) {
 		foreach ( mis_est_tramos() as $tramo => $lim ) {
+			// Orden de búsqueda (prototipo v4): zona + tipo; el tipo en toda la costa; la zona con
+			// todos los tipos; toda la costa. Cada salto lleva su aviso.
 			$en_tramo = array_values( array_filter( $estudios, static fn( $e ) => $e['beds'] >= $lim[0] && $e['beds'] <= $lim[1] ) );
-			$set      = array_values( array_filter( $en_tramo, static fn( $e ) => $e['zone'] === $zona ) );
-			$wider    = ! $set;
-			if ( $wider ) {
-				$set = $en_tramo;
+			$de_tipo  = array_values( array_filter( $en_tramo, static fn( $e ) => $e['type'] === $tipo ) );
+			$de_zona  = array_values( array_filter( $en_tramo, static fn( $e ) => $e['zone'] === $zona ) );
+			$set      = array_values( array_filter( $de_tipo, static fn( $e ) => $e['zone'] === $zona ) );
+			$aviso    = '';
+			if ( ! $set && $de_tipo ) {
+				$set   = $de_tipo;
+				$aviso = 'coastType';
+			} elseif ( ! $set && $de_zona ) {
+				$set   = $de_zona;
+				$aviso = 'zoneAll';
+			} elseif ( ! $set ) {
+				$set   = $en_tramo;
+				$aviso = 'coastAll';
 			}
 			if ( ! $set ) {
 				continue;
@@ -97,23 +119,32 @@ function mis_est_agregados(): array {
 				$m50[] = $avg( array_map( static fn( $e ) => $e['rev50'][ $i ], $set ) );
 				$m75[] = $avg( array_map( static fn( $e ) => $e['rev75'][ $i ], $set ) );
 			}
-			$out[ $zona ][ $tramo ] = array(
-				'low'     => $bajos ? $r( $anual( 'rev25', $bajos ), 5000 ) : null,
+			// El escenario bajo sale de los pocos estudios que lo traen: si no queda por debajo del medio
+			// (otro grupo de anuncios), no se enseña.
+			$bajo = $bajos ? $r( $anual( 'rev25', $bajos ), 5000 ) : null;
+			$mid  = $r( $anual( 'rev50', $set ), 5000 );
+			if ( null !== $bajo && $bajo >= $mid ) {
+				$bajos = array();
+				$bajo  = null;
+			}
+			$out[ $zona ][ $tipo ][ $tramo ] = array(
+				'low'     => $bajo,
 				'lowAdr'  => $bajos ? $r( $adr( 'adr25', $bajos ), 25 ) : null,
-				'mid'     => $r( $anual( 'rev50', $set ), 5000 ),
+				'mid'     => $mid,
 				'midAdr'  => $r( $adr( 'adr50', $set ), 25 ),
 				'high'    => $r( $anual( 'rev75', $set ), 5000 ),
 				'highAdr' => $r( $adr( 'adr75', $set ), 25 ),
 				'occ'     => $r( $avg( array_map( static fn( $e ) => $avg( $e['occ'] ), $set ) ), 5 ),
 				'best'    => (int) array_search( max( $m50 ), $m50, true ),
 				'list'    => (int) round( $avg( array_map( static fn( $e ) => $e['list'], $set ) ) ),
-				'wider'   => $wider,
+				'warn'    => $aviso,
 				'm50'     => array_map( static fn( $v ) => $r( $v, 100 ), $m50 ),
 				'm75'     => array_map( static fn( $v ) => $r( $v, 100 ), $m75 ),
 			);
 		}
+		}
 	}
-	set_transient( 'mis_est_agregados_v1', $out, DAY_IN_SECONDS );
+	set_transient( 'mis_est_agregados_v3', $out, DAY_IN_SECONDS );
 	return $out;
 }
 
@@ -122,8 +153,7 @@ function mis_est_textos( bool $es ): array {
 	return $es ? array(
 		'zone'    => 'Zona',
 		'type'    => 'Tipo de vivienda',
-		'types'   => array( 'Villa', 'Apartamento o ático', 'Adosado' ),
-		'hint'    => 'No cambia la estimación: lo usamos para preparar tu proyección.',
+		'hint'    => 'La estimación compara tu casa con otras del mismo tipo.',
 		'beds'    => 'Dormitorios',
 		'annual'  => 'Ingresos brutos estimados por alquiler al año',
 		'low'     => 'Rendimiento bajo',
@@ -136,7 +166,9 @@ function mis_est_textos( bool $es ): array {
 		'list'    => 'Anuncios comparables (aprox.)',
 		'season'  => 'Ingresos mes a mes',
 		'small'   => 'Muestra pequeña: tómalo con cautela',
-		'wider'   => 'Aún no hay datos de esta zona: mostramos toda la costa',
+		'coastType' => 'Aún no hay estudios de este tipo en esta zona: mostramos este tipo en toda la costa',
+		'zoneAll' => 'Aún no hay estudios de este tipo de propiedad: mostramos todos los tipos de la zona',
+		'coastAll' => 'Aún no hay estudios parecidos: mostramos toda la costa',
 		'gross'   => 'Antes de la comisión de gestión, la limpieza, los impuestos y las fechas que uses tú la casa.',
 		'powered' => 'Datos de mercado de alquileres vacacionales comparables · Powered by PriceLabs',
 		'lead_eb' => 'Tu proyección personal',
@@ -148,8 +180,7 @@ function mis_est_textos( bool $es ): array {
 	) : array(
 		'zone'    => 'Area',
 		'type'    => 'Type of home',
-		'types'   => array( 'Villa', 'Apartment or penthouse', 'Townhouse' ),
-		'hint'    => 'It does not change the estimate: we use it to prepare your projection.',
+		'hint'    => 'The estimate compares your home with others of the same type.',
 		'beds'    => 'Bedrooms',
 		'annual'  => 'Estimated gross rental income per year',
 		'low'     => 'Low performance',
@@ -162,7 +193,9 @@ function mis_est_textos( bool $es ): array {
 		'list'    => 'Comparable listings (approx.)',
 		'season'  => 'Monthly income through the year',
 		'small'   => 'Small sample: use with care',
-		'wider'   => 'No data for this area yet: showing the whole coast',
+		'coastType' => 'No studies of this type in this area yet: showing this type along the whole coast',
+		'zoneAll' => 'No studies of this property type yet: showing all types in this area',
+		'coastAll' => 'No close match yet: showing the whole coast',
 		'gross'   => 'Before management fees, cleaning, taxes and the dates you use the home yourself.',
 		'powered' => 'Market data for comparable holiday rentals · Powered by PriceLabs',
 		'lead_eb' => 'Your personal projection',
@@ -185,8 +218,8 @@ add_shortcode(
 			$zonas .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( $id ), selected( $id, 'estepona', false ), esc_html( $es ? $n[1] : $n[0] ) );
 		}
 		$tipos = '';
-		foreach ( $t['types'] as $tipo ) {
-			$tipos .= '<option>' . esc_html( $tipo ) . '</option>';
+		foreach ( mis_est_tipos() as $id => $n ) {
+			$tipos .= sprintf( '<option value="%s">%s</option>', esc_attr( $id ), esc_html( $es ? $n[1] : $n[0] ) );
 		}
 		$tramos = '';
 		foreach ( array_keys( mis_est_tramos() ) as $tramo ) {
@@ -208,7 +241,7 @@ add_shortcode(
 			'night'   => $t['night'],
 			'na'      => $t['na'],
 			'small'   => $t['small'],
-			'wider'   => $t['wider'],
+			'warn'    => array( 'coastType' => $t['coastType'], 'zoneAll' => $t['zoneAll'], 'coastAll' => $t['coastAll'] ),
 			'mid'     => $t['mid'],
 			'high'    => $t['high'],
 			'season'  => $t['season'],
@@ -261,15 +294,15 @@ add_shortcode(
 		return s+'</svg>';
 	}
 	function render(){
-		var zone=f.elements.zone.value,d=(C.data[zone]||{})[band];if(!d)return;
+		var zone=f.elements.zone.value,type=f.elements.type.value,d=((C.data[zone]||{})[type]||{})[band];if(!d)return;
 		['low','mid','high'].forEach(function(k){q(k).textContent=d[k]===null?'—':eur(d[k]);q(k+'Adr').textContent=d[k+'Adr']===null?C.na:C.night.replace('%s',eur(d[k+'Adr']));});
 		q('occ').textContent=d.occ+' %';q('best').textContent=C.monthsL[d.best];q('list').textContent=d.list;
-		var chips=(d.wider?'<span class="mis-est__chip">'+C.wider+'</span>':'')+(d.list<10?'<span class="mis-est__chip">'+C.small+'</span>':'');
+		var chips=(d.warn?'<span class="mis-est__chip">'+C.warn[d.warn]+'</span>':'')+(d.list<10?'<span class="mis-est__chip">'+C.small+'</span>':'');
 		q('chips').innerHTML=chips;q('chips').hidden=!chips;
 		q('chart').innerHTML=chart(d.m50,d.m75);
 		// Lo elegido viaja con la solicitud de proyección (campos ocultos del formulario).
 		var set=function(n,v){var i=root.querySelector('.mis-est__form [name="'+n+'"]');if(i)i.value=v;};
-		set('est-zone',f.elements.zone.options[f.elements.zone.selectedIndex].text);set('est-type',f.elements.type.value);set('est-beds',band);
+		set('est-zone',f.elements.zone.options[f.elements.zone.selectedIndex].text);set('est-type',f.elements.type.options[f.elements.type.selectedIndex].text);set('est-beds',band);
 		set('est-result',(d.low===null?'':eur(d.low)+' / ')+eur(d.mid)+' / '+eur(d.high));
 	}
 	root.querySelector('.mis-est__seg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;band=b.dataset.b;b.parentNode.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});render();});
