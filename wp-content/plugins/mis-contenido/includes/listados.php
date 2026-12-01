@@ -86,7 +86,7 @@ function mis_listado( array $cards, array $filtros = array(), string $todos = ''
 
 // ------------------------------------------------------------------ páginas índice
 
-/** Slugs de las páginas índice que usan page-listado.html, con su clave (experiences|concierge). */
+/** Slugs de las páginas que usan page-listado.html, con su clave (experiences|concierge|owners). */
 function mis_listado_paginas(): array {
 	return array(
 		'experiences' => 'experiences',
@@ -95,6 +95,9 @@ function mis_listado_paginas(): array {
 		'servicios'   => 'concierge',
 		'concierge'   => 'concierge',
 		'conserjeria' => 'concierge',
+		// Propietarios (PC-01 de marOS.content): misma portada y franja de la persona (Julio).
+		'owners'       => 'owners',
+		'propietarios' => 'owners',
 	);
 }
 
@@ -254,12 +257,14 @@ add_shortcode(
 		$preguntas = array(
 			'experiences' => array( 'Not sure which experience to choose?', '¿No sabes qué experiencia elegir?' ),
 			'concierge'   => array( 'Looking for something that is not here?', '¿Buscas algo que no está aquí?' ),
+			'owners'      => array( 'Would you rather talk it through?', '¿Prefieres hablarlo?', 'owners', 'and the team will tell you what we can do for your home.', 'y el equipo te cuentan qué podemos hacer por tu casa.' ),
 		);
 		$p = $preguntas[ mis_listado_actual() ] ?? null;
 		if ( ! $p ) {
 			return '';
 		}
-		$persona = do_shortcode( '[mis_persona para="guests" en="' . esc_attr( $p[0] ) . '" es="' . esc_attr( $p[1] ) . '"]' );
+		$extra   = isset( $p[3] ) ? ' texto_en="' . esc_attr( $p[3] ) . '" texto_es="' . esc_attr( $p[4] ) . '"' : '';
+		$persona = do_shortcode( '[mis_persona para="' . ( $p[2] ?? 'guests' ) . '" en="' . esc_attr( $p[0] ) . '" es="' . esc_attr( $p[1] ) . '"' . $extra . ']' );
 		return '' !== $persona ? mis_zona_seccion( $persona, '', true ) : '';
 	}
 );
