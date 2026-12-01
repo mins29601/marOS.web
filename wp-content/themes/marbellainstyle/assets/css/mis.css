@@ -1464,11 +1464,8 @@ main.mis-tour-ficha { margin-block-start: 0; }
 	.mis-own-intro { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 5rem; align-items: center; }
 }
 
-/* Calculadora: hueco con relleno hasta que llegue el componente (spec 070) */
+/* Calculadora: título centrado; el componente va debajo (spec 070) */
 .mis-own-sect--est .mis-own-head { margin-inline: auto; text-align: center; }
-.mis-est--relleno { max-width: 44rem; margin: 0 auto; padding: 2.25rem 1.5rem; border: 1px dashed var(--wp--preset--color--border-dark); background: var(--wp--preset--color--base); text-align: center; }
-.mis-est--relleno .mis-eyebrow { color: var(--wp--preset--color--primary-alt); }
-.mis-est__msg { max-width: 34rem; margin: 0 auto 1.5rem; line-height: 1.55; text-wrap: pretty; }
 .mis-own-note { max-width: 44rem; margin: 1.5rem auto 0 !important; font-size: var(--wp--preset--font-size--x-small); line-height: 1.55; color: var(--wp--preset--color--secondary); text-align: center; text-wrap: pretty; }
 
 /* Qué hacemos: tarjetas con icono */
@@ -1538,3 +1535,53 @@ main.mis-tour-ficha { margin-block-start: 0; }
 @media (min-width: 600px) { .mis-form-2 { grid-template-columns: 1fr 1fr; } }
 .mis-own-form .wpcf7 select { appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23252728' stroke-width='1.3'/%3E%3C/svg%3E") no-repeat right 0.9rem center; padding-right: 2.5rem; }
 .mis-own-form .wpcf7 p { margin: 0; }
+
+/* Calculadora de ingresos ([mis_estimador], includes/estimador.php): tarjeta blanca sobre la franja
+   tintada; a la izquierda lo que elige el propietario, a la derecha la estimación. */
+.mis-est, .mis-est * { box-sizing: border-box; }
+.mis-est { max-width: 1120px; margin: 0 auto; background: var(--wp--preset--color--base); border: 1px solid var(--mis-line); }
+.mis-est__grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+.mis-est__in { display: grid; gap: 1.25rem; align-content: start; padding: 1.5rem 1.25rem; border-bottom: 1px solid var(--mis-line); background: var(--wp--preset--color--primary-alt-accent); }
+.mis-est__in label, .mis-est__lbl { display: block; margin: 0 0 0.45rem; font-family: var(--mis-label-font); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--wp--preset--color--secondary); }
+.mis-est__in select { display: block; width: 100%; min-height: 48px; margin-top: 0.45rem; padding: 0.7rem 2.5rem 0.7rem 0.875rem; border: 1px solid var(--mis-line); border-radius: 0; appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23252728' stroke-width='1.3'/%3E%3C/svg%3E") no-repeat right 0.9rem center; font: inherit; font-size: 1rem; color: var(--wp--preset--color--main); text-transform: none; letter-spacing: 0; }
+.mis-est__in select:focus { border-color: var(--wp--preset--color--main); outline: none; }
+.mis-est__hint { display: block; margin-top: 0.45rem; font-family: var(--wp--preset--font-family--primary); font-size: 0.75rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--wp--preset--color--secondary); }
+.mis-est__seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.mis-est__seg button { min-height: 48px; border: 1px solid var(--mis-line); border-radius: 0; background: #fff; color: var(--wp--preset--color--main); font: inherit; font-size: 1rem; cursor: pointer; transition: background-color .2s ease, border-color .2s ease, color .2s ease; }
+.mis-est__seg button:hover { border-color: var(--wp--preset--color--main); }
+.mis-est__seg button[aria-pressed="true"] { background: var(--wp--preset--color--main); border-color: var(--wp--preset--color--main); color: #fff; }
+.mis-est__out { min-width: 0; padding: 1.5rem 1.25rem; }
+.mis-est__out > p { margin: 0; }
+.mis-est__scen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin: 0.25rem 0 1.5rem; }
+.mis-est__sc { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 1rem; padding: 0.9rem 1rem; border: 1px solid var(--mis-line); }
+.mis-est__sc--mid { border-color: var(--wp--preset--color--primary); background: var(--wp--preset--color--tertiary); }
+.mis-est__sk { font-family: var(--mis-label-font); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--wp--preset--color--secondary); }
+.mis-est__sc--mid .mis-est__sk { color: var(--wp--preset--color--primary-alt); }
+.mis-est__sv { grid-row: span 2; align-self: center; font-family: var(--wp--preset--font-family--heading); font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem); line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mis-est__sa { font-size: 0.75rem; color: var(--wp--preset--color--secondary); font-variant-numeric: tabular-nums; }
+.mis-est__kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem; }
+.mis-est__kpis > div { padding-top: 0.6rem; border-top: 1px solid var(--mis-line); }
+.mis-est__v { display: block; font-size: 1.125rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.mis-est__k { display: block; font-size: 0.75rem; line-height: 1.35; color: var(--wp--preset--color--secondary); }
+.mis-est__chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1.25rem !important; }
+.mis-est__chips[hidden] { display: none; }
+.mis-est__chip { padding: 0.3rem 0.75rem; border-radius: 999px; background: #FBF1E2; color: #8A5A14; font-size: 0.75rem; }
+.mis-est__chart { margin: 0.25rem 0 1rem; }
+.mis-est__chart svg { display: block; width: 100%; height: auto; font-family: var(--wp--preset--font-family--primary); }
+.mis-est__fine, .mis-est__powered { font-size: 0.75rem; line-height: 1.5; color: var(--wp--preset--color--secondary); }
+.mis-est__powered { margin-top: 0.4rem !important; font-weight: 500; }
+.mis-est__lead { display: grid; gap: 1.5rem; padding: 1.75rem 1.25rem; border-top: 1px solid var(--mis-line); background: var(--wp--preset--color--tertiary); }
+.mis-est__lead .mis-eyebrow { margin: 0 0 0.5rem; color: var(--wp--preset--color--primary-alt); }
+.mis-est__lead-h { margin: 0; font-size: var(--wp--preset--font-size--large); font-weight: 400; letter-spacing: 0.1em; text-wrap: balance; }
+.mis-est__lead-p { margin: 0.75rem 0 0; color: var(--wp--preset--color--secondary); line-height: 1.55; }
+@media (min-width: 600px) {
+	.mis-est__scen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.mis-est__sc { grid-template-columns: 1fr; gap: 0.3rem; }
+	.mis-est__sv { grid-row: auto; }
+}
+@media (min-width: 900px) {
+	.mis-est__grid { grid-template-columns: minmax(0, 330px) minmax(0, 1fr); }
+	.mis-est__in { padding: 2rem; border-bottom: 0; border-right: 1px solid var(--mis-line); }
+	.mis-est__out { padding: 2rem 2.25rem; }
+	.mis-est__lead { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 3rem; padding: 2.25rem; }
+}

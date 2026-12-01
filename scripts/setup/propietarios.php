@@ -51,6 +51,28 @@ $mis_own_forms = array(
 		. "[acceptance privacy] Acepto la política de privacidad [/acceptance]\n[submit \"Enviar\"]",
 		'Propietario: [your-type] en [your-location]',
 	),
+	// Proyección detallada de la calculadora: sustituye a la primera llamada (spec 070). Los campos
+	// ocultos los rellena la calculadora con lo elegido.
+	'proyeccion-en' => array(
+		'Income projection (EN)',
+		"<label>Address or development [text* your-location autocomplete:street-address]</label>\n"
+		. "<div class=\"mis-form-2\"><label>Name [text* your-name autocomplete:name]</label>\n<label>Phone [tel* your-phone autocomplete:tel]</label></div>\n"
+		. "<label>Email [email* your-email autocomplete:email]</label>\n"
+		. "<label>How do you use the home? [select your-use include_blank \"I don't use it\" \"A few weeks a year\" \"The summer months\" \"Not sure yet\"]</label>\n"
+		. "[hidden est-zone][hidden est-type][hidden est-beds][hidden est-result]\n"
+		. "[acceptance privacy] I accept the privacy policy [/acceptance]\n[submit \"Request my projection\"]",
+		'Income projection: [est-type], [est-beds] bedrooms, [est-zone]',
+	),
+	'proyeccion-es' => array(
+		'Proyección de ingresos (ES)',
+		"<label>Dirección o urbanización [text* your-location autocomplete:street-address]</label>\n"
+		. "<div class=\"mis-form-2\"><label>Nombre [text* your-name autocomplete:name]</label>\n<label>Teléfono [tel* your-phone autocomplete:tel]</label></div>\n"
+		. "<label>Email [email* your-email autocomplete:email]</label>\n"
+		. "<label>¿Cómo usas la casa? [select your-use include_blank \"No la uso\" \"Algunas semanas al año\" \"Los meses de verano\" \"Aún no lo sé\"]</label>\n"
+		. "[hidden est-zone][hidden est-type][hidden est-beds][hidden est-result]\n"
+		. "[acceptance privacy] Acepto la política de privacidad [/acceptance]\n[submit \"Pedir mi proyección\"]",
+		'Proyección de ingresos: [est-type], [est-beds] dormitorios, [est-zone]',
+	),
 );
 foreach ( $mis_own_forms as $mis_slug => $mis_f ) {
 	if ( get_posts( array( 'post_type' => 'wpcf7_contact_form', 'name' => $mis_slug, 'numberposts' => 1, 'lang' => '' ) ) ) {
@@ -64,7 +86,9 @@ foreach ( $mis_own_forms as $mis_slug => $mis_f ) {
 				$mis_form->prop( 'mail' ),
 				array(
 					'subject' => $mis_f[2],
-					'body'    => "[your-name] <[your-email]> [your-phone]\n\n[your-location] · [your-type] · [your-bedrooms]\n[your-need]\n\n[your-message]\n\n[_url]",
+					'body'    => str_starts_with( $mis_slug, 'proyeccion' )
+						? "[your-name] <[your-email]> [your-phone]\n\n[your-location]\n[your-use]\n\nCalculadora: [est-zone] · [est-type] · [est-beds]\nBajo / medio / alto: [est-result]\n\n[_url]"
+						: "[your-name] <[your-email]> [your-phone]\n\n[your-location] · [your-type] · [your-bedrooms]\n[your-need]\n\n[your-message]\n\n[_url]",
 				)
 			),
 		)
@@ -170,7 +194,7 @@ $mis_own = array(
 		'est_eb'    => 'Income estimate',
 		'est_h2'    => 'What could your home earn?',
 		'est_lead'  => 'Choose the type of home, the bedrooms and the area to see a range based on market data for comparable holiday rentals.',
-		'est_note'  => 'This is an estimate based on market data for comparable holiday rentals, not a forecast or a promise of income. What a home earns depends on its condition, its location, the season and the dates you keep for yourself. For a projection for your home, tell us about it and we will prepare one.',
+		'est_note'  => 'This is an estimate based on market data for comparable holiday rentals, not a forecast or a promise of income. What a home earns depends on its condition, its location, the season and the dates you keep for yourself.',
 		'what_eb'   => 'Holiday rental management',
 		'what_h2'   => 'What we do for your home',
 		'cards'     => array(
@@ -236,7 +260,7 @@ $mis_own = array(
 		'est_eb'    => 'Estimación de ingresos',
 		'est_h2'    => '¿Cuánto podría generar tu casa?',
 		'est_lead'  => 'Elige el tipo de casa, los dormitorios y la zona para ver un rango basado en datos de mercado de alquileres vacacionales comparables.',
-		'est_note'  => 'Es una estimación con datos de mercado de alquileres vacacionales comparables, no una previsión ni una promesa de ingresos. Lo que genera una casa depende de su estado, su ubicación, la temporada y las fechas que reserves para ti. Si quieres una proyección para tu casa, cuéntanos cómo es y te la preparamos.',
+		'est_note'  => 'Es una estimación con datos de mercado de alquileres vacacionales comparables, no una previsión ni una promesa de ingresos. Lo que genera una casa depende de su estado, su ubicación, la temporada y las fechas que reserves para ti.',
 		'what_eb'   => 'Gestión de alquiler vacacional',
 		'what_h2'   => 'Qué hacemos por tu casa',
 		'cards'     => array(
@@ -304,7 +328,8 @@ function mis_own_contenido( array $t ): string {
 		'mis-own-sect--intro'
 	);
 
-	// Calculadora (spec 070): la página pone el título y la nota; el componente, el resto.
+	// Calculadora (spec 070, includes/estimador.php): la página pone el título y la nota; el
+	// componente, el resto.
 	$out .= mis_own_sect(
 		mis_own_head( $t['est_eb'], $t['est_h2'], $t['est_lead'] )
 		. "<!-- wp:shortcode -->[mis_estimador]<!-- /wp:shortcode -->\n"
