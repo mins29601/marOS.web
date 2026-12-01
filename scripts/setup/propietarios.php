@@ -189,7 +189,6 @@ $mis_own = array(
 			array( '10th', 'Your monthly statement, with a report on the previous month' ),
 			array( 'Monthly', 'At least one inspection when the home is empty' ),
 		),
-		'btn_est'   => 'Estimate your income',
 		'btn_talk'  => 'Tell us about your home',
 		'est_eb'    => 'Income estimate',
 		'est_h2'    => 'What could your home earn?',
@@ -255,7 +254,6 @@ $mis_own = array(
 			array( 'Día 10', 'Tu liquidación mensual, con el informe del mes anterior' ),
 			array( 'Cada mes', 'Al menos una revisión cuando la casa está vacía' ),
 		),
-		'btn_est'   => 'Calcula tus ingresos',
 		'btn_talk'  => 'Cuéntanos sobre tu casa',
 		'est_eb'    => 'Estimación de ingresos',
 		'est_h2'    => '¿Cuánto podría generar tu casa?',
@@ -314,6 +312,20 @@ function mis_own_contenido( array $t ): string {
 	// Título: la plantilla lo pinta en la portada (listados.php) y no lo repite.
 	$out = mis_own_group( mis_own_p( $t['eyebrow'], 'mis-eyebrow' ) . '<!-- wp:heading {"level":1} --><h1 class="wp-block-heading">' . $t['h1'] . "</h1><!-- /wp:heading -->\n" . mis_own_p( $t['lead'], 'mis-muted' ), 'mis-own-title' );
 
+	// Calculadora (spec 070, includes/estimador.php) en la portada: tarjeta que se monta sobre la foto
+	// (Julio, 1-12-2026: «yo pondría la calculadora en el bloque hero»). La página pone el título y la
+	// nota; el componente, el resto.
+	$out .= mis_own_sect(
+		mis_own_group(
+			mis_own_head( $t['est_eb'], $t['est_h2'], $t['est_lead'] )
+			. "<!-- wp:shortcode -->[mis_estimador]<!-- /wp:shortcode -->\n",
+			'mis-own-hero-card'
+		)
+		. mis_own_p( $t['est_note'], 'mis-own-note' ),
+		'mis-own-sect--est mis-own-sect--hero',
+		$t['anchor_e']
+	);
+
 	// Entrada: texto, cifras y los dos caminos (estimar o contarnos).
 	$facts = '';
 	foreach ( $t['facts'] as $f ) {
@@ -321,21 +333,11 @@ function mis_own_contenido( array $t ): string {
 	}
 	$out .= mis_own_sect(
 		mis_own_group(
-			mis_own_group( mis_own_p( $t['intro'], 'mis-own-intro__text' ) . mis_own_buttons( array( array( $t['btn_est'], '#' . $t['anchor_e'] ), array( $t['btn_talk'], '#' . $t['anchor_f'] ) ) ), 'mis-own-intro__main' )
+			mis_own_group( mis_own_p( $t['intro'], 'mis-own-intro__text' ) . mis_own_buttons( array( array( $t['btn_talk'], '#' . $t['anchor_f'] ) ) ), 'mis-own-intro__main' )
 			. '<!-- wp:list {"className":"mis-own-facts"} --><ul class="wp-block-list mis-own-facts">' . $facts . "</ul><!-- /wp:list -->\n",
 			'mis-own-intro'
 		),
 		'mis-own-sect--intro'
-	);
-
-	// Calculadora (spec 070, includes/estimador.php): la página pone el título y la nota; el
-	// componente, el resto.
-	$out .= mis_own_sect(
-		mis_own_head( $t['est_eb'], $t['est_h2'], $t['est_lead'] )
-		. "<!-- wp:shortcode -->[mis_estimador]<!-- /wp:shortcode -->\n"
-		. mis_own_p( $t['est_note'], 'mis-own-note' ),
-		'mis-zsect--tint mis-own-sect--est',
-		$t['anchor_e']
 	);
 
 	// Qué hacemos.

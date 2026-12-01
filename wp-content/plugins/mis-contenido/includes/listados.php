@@ -21,10 +21,11 @@
 defined( 'ABSPATH' ) || exit;
 
 /** Portada a todo lo ancho: foto (o fondo liso), antetítulo, H1 y entradilla. */
-function mis_portada_html( string $img, string $eyebrow, string $title, string $lead = '' ): string {
+function mis_portada_html( string $img, string $eyebrow, string $title, string $lead = '', string $mod = '' ): string {
 	return sprintf(
-		'<div class="mis-zona-cover%s">%s<div class="mis-zona-cover__in">%s<h1 class="mis-zona-cover__title">%s</h1>%s</div></div>',
+		'<div class="mis-zona-cover%s%s">%s<div class="mis-zona-cover__in">%s<h1 class="mis-zona-cover__title">%s</h1>%s</div></div>',
 		$img ? '' : ' mis-zona-cover--sin-foto',
+		$mod ? ' mis-zona-cover--' . sanitize_html_class( $mod ) : '',
 		$img,
 		'' !== $eyebrow ? '<p class="mis-eyebrow">' . esc_html( $eyebrow ) . '</p>' : '',
 		esc_html( $title ),
@@ -158,7 +159,8 @@ add_shortcode(
 			$foto = function_exists( 'mis_inicio_foto' ) ? (int) mis_inicio_foto( $clave ) : 0;
 			$img  = $foto ? wp_get_attachment_image( $foto, 'full', false, $attr ) : mis_zona_sintetica( $clave, array( 'beach' ), 'mis-zona-cover__img' );
 		}
-		return mis_portada_html( $img, $t['eyebrow'], $t['title'], $t['lead'] );
+		// Propietarios: la calculadora sube a la portada y se monta sobre la foto (Julio, 1-12-2026).
+		return mis_portada_html( $img, $t['eyebrow'], $t['title'], $t['lead'], 'owners' === $clave ? 'own' : '' );
 	}
 );
 
