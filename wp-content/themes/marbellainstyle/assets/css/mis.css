@@ -1487,7 +1487,8 @@ main.mis-tour-ficha { margin-block-start: 0; }
 .mis-entrada { padding: 0 var(--wp--preset--spacing--medium) var(--wp--preset--spacing--xx-large); }
 .mis-entrada > * { margin-block: 0; }
 .mis-entrada__art { max-width: 64rem; margin-inline: auto; }
-.mis-entrada__cabecera { max-width: 42rem; margin: 0 auto; padding-block: var(--wp--preset--spacing--large) var(--wp--preset--spacing--medium); }
+/* Cabecera al ancho de la foto (Julio, 1-12-2026); el texto sigue en la columna de lectura. */
+.mis-entrada__cabecera { margin: 0 auto; padding-block: var(--wp--preset--spacing--large) var(--wp--preset--spacing--medium); }
 .mis-entrada__cabecera > * { margin-block: 0; }
 .mis-entrada__migas a { text-decoration: none; }
 .mis-entrada__migas a::before { content: "‹ "; }
