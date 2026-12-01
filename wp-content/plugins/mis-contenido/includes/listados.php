@@ -21,10 +21,11 @@
 defined( 'ABSPATH' ) || exit;
 
 /** Portada a todo lo ancho: foto (o fondo liso), antetítulo, H1 y entradilla. */
-function mis_portada_html( string $img, string $eyebrow, string $title, string $lead = '' ): string {
+function mis_portada_html( string $img, string $eyebrow, string $title, string $lead = '', string $mod = '' ): string {
 	return sprintf(
-		'<div class="mis-zona-cover%s">%s<div class="mis-zona-cover__in">%s<h1 class="mis-zona-cover__title">%s</h1>%s</div></div>',
+		'<div class="mis-zona-cover%s%s">%s<div class="mis-zona-cover__in">%s<h1 class="mis-zona-cover__title">%s</h1>%s</div></div>',
 		$img ? '' : ' mis-zona-cover--sin-foto',
+		$mod ? ' mis-zona-cover--' . sanitize_html_class( $mod ) : '',
 		$img,
 		'' !== $eyebrow ? '<p class="mis-eyebrow">' . esc_html( $eyebrow ) . '</p>' : '',
 		esc_html( $title ),
@@ -86,7 +87,7 @@ function mis_listado( array $cards, array $filtros = array(), string $todos = ''
 
 // ------------------------------------------------------------------ páginas índice
 
-/** Slugs de las páginas índice que usan page-listado.html, con su clave (experiences|concierge). */
+/** Slugs de las páginas que usan page-listado.html, con su clave (experiences|concierge|owners). */
 function mis_listado_paginas(): array {
 	return array(
 		'experiences' => 'experiences',
@@ -95,6 +96,9 @@ function mis_listado_paginas(): array {
 		'servicios'   => 'concierge',
 		'concierge'   => 'concierge',
 		'conserjeria' => 'concierge',
+		// Propietarios (PC-01 de marOS.content): misma portada y franja de la persona (Julio).
+		'owners'       => 'owners',
+		'propietarios' => 'owners',
 	);
 }
 
@@ -155,7 +159,8 @@ add_shortcode(
 			$foto = function_exists( 'mis_inicio_foto' ) ? (int) mis_inicio_foto( $clave ) : 0;
 			$img  = $foto ? wp_get_attachment_image( $foto, 'full', false, $attr ) : mis_zona_sintetica( $clave, array( 'beach' ), 'mis-zona-cover__img' );
 		}
-		return mis_portada_html( $img, $t['eyebrow'], $t['title'], $t['lead'] );
+		// Propietarios: la calculadora sube a la portada y se monta sobre la foto (Julio, 1-12-2026).
+		return mis_portada_html( $img, $t['eyebrow'], $t['title'], $t['lead'], 'owners' === $clave ? 'own' : '' );
 	}
 );
 
@@ -254,12 +259,14 @@ add_shortcode(
 		$preguntas = array(
 			'experiences' => array( 'Not sure which experience to choose?', '¿No sabes qué experiencia elegir?' ),
 			'concierge'   => array( 'Looking for something that is not here?', '¿Buscas algo que no está aquí?' ),
+			'owners'      => array( 'Would you rather talk it through?', '¿Prefieres hablarlo?', 'owners', 'and the team will tell you what we can do for your home.', 'y el equipo te cuentan qué podemos hacer por tu casa.' ),
 		);
 		$p = $preguntas[ mis_listado_actual() ] ?? null;
 		if ( ! $p ) {
 			return '';
 		}
-		$persona = do_shortcode( '[mis_persona para="guests" en="' . esc_attr( $p[0] ) . '" es="' . esc_attr( $p[1] ) . '"]' );
+		$extra   = isset( $p[3] ) ? ' texto_en="' . esc_attr( $p[3] ) . '" texto_es="' . esc_attr( $p[4] ) . '"' : '';
+		$persona = do_shortcode( '[mis_persona para="' . ( $p[2] ?? 'guests' ) . '" en="' . esc_attr( $p[0] ) . '" es="' . esc_attr( $p[1] ) . '"' . $extra . ']' );
 		return '' !== $persona ? mis_zona_seccion( $persona, '', true ) : '';
 	}
 );

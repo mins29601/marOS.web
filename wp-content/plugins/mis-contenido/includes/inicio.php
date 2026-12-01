@@ -73,6 +73,8 @@ function mis_inicio_foto( string $hueco ): int {
 			return $de( 'mis_tour', 4 );
 		case 'experiences':
 			return $de( 'mis_tour', 5 );
+		case 'owners':
+			return $de( 'mis_property', 6 );
 		case 'concierge':
 			if ( function_exists( 'mis_servicio_tipos' ) && function_exists( 'mis_servicio_tipo_foto' ) ) {
 				$tipos = mis_servicio_tipos();

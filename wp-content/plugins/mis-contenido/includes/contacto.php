@@ -303,6 +303,7 @@ add_action(
 
 /**
  * [mis_persona para="guests|owners" en="Questions about the area?" es="¿Dudas sobre la zona?" estilo="banner|compacto"]
+ * Opcional: texto_en="and the team…" texto_es="y el equipo…" cambia la frase que sigue al nombre.
  * Banner con la foto, el nombre y el cargo de la persona de contacto, y los botones de WhatsApp y
  * contacto. Sin nombre no se muestra; sin foto, sale sin ella.
  */
@@ -314,7 +315,7 @@ function mis_person( string $who, string $key ): string {
 add_shortcode(
 	'mis_persona',
 	static function ( $atts ): string {
-		$atts = shortcode_atts( array( 'para' => 'guests', 'en' => '', 'es' => '', 'estilo' => 'banner' ), $atts );
+		$atts = shortcode_atts( array( 'para' => 'guests', 'en' => '', 'es' => '', 'estilo' => 'banner', 'texto_en' => '', 'texto_es' => '' ), $atts );
 		$who  = array_key_exists( $atts['para'], mis_people() ) ? $atts['para'] : 'guests';
 		$es   = function_exists( 'pll_current_language' ) && 'es' === pll_current_language();
 		$name = mis_person( $who, 'name' );
@@ -335,6 +336,11 @@ add_shortcode(
 		$text  = $es
 			? sprintf( '%s y el equipo te ayudan a elegir, sin compromiso.', $first )
 			: sprintf( '%s and the team will help you choose, with no commitment.', $first );
+		// texto_en / texto_es: lo que sigue al nombre, para quien no viene a elegir (propietarios).
+		$otro = $es ? $atts['texto_es'] : $atts['texto_en'];
+		if ( '' !== $otro ) {
+			$text = $first . ' ' . $otro;
+		}
 		$wa      = mis_contact( 'whatsapp' );
 		$contact = function_exists( 'mis_page_url' ) ? mis_page_url( 'contact' ) : home_url( $es ? '/es/contacto/' : '/contact/' );
 		$buttons = '<a class="wp-element-button" href="' . esc_url( $contact ) . '">' . esc_html( $es ? 'Escríbenos' : 'Write to us' ) . '</a>';

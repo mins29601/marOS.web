@@ -65,6 +65,7 @@ npm run wp -- eval-file wp-content/mis-scripts/setup/zonas.php
 npm run wp -- eval-file wp-content/mis-scripts/setup/servicios.php
 npm run wp -- eval-file wp-content/mis-scripts/setup/opiniones-tours.php
 npm run wp -- eval-file wp-content/mis-scripts/setup/slugs-idioma.php
+npm run wp -- eval-file wp-content/mis-scripts/setup/propietarios.php
 ```
 
 - `wp maros sync` carga las propiedades del mock (ficha, tipo, zona, equipamiento, fotos,
@@ -97,6 +98,10 @@ npm run wp -- eval-file wp-content/mis-scripts/setup/slugs-idioma.php
   ninguno.
 - `opiniones-tours.php` importa las 117 opiniones de las fichas de experiencias de la web actual
   (`opiniones-tours.json`) y las asigna a cada experiencia en los dos idiomas. Se puede repetir.
+- `propietarios.php` escribe la página de propietarios (/owners/ · /es/propietarios/) con los textos del borrador
+  PC-01 de marOS.content, el hueco de la calculadora de ingresos (`[mis_estimador]`, spec 070 de marOS) y el
+  formulario de propietarios de Contact Form 7 (`owners-en` / `owners-es`). Solo pisa el texto de ejemplo
+  (`… propietarios.php forzar` para reescribirla).
 - `slugs-idioma.php` cambia «-2» por «-es» en el slug de las traducciones que chocaban con el inglés
   (p. ej. `/es/stay/villa-concha-2/` → `/es/stay/villa-concha-es/`); la URL vieja redirige con 301. Lo
   nuevo ya nace así (mis-contenido, `includes/slugs.php`).
