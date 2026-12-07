@@ -6,7 +6,7 @@
 	"data_date": "2026-12-01",
 	"request": {
 		"area_label": "Golden Mile",
-		"address": "",
+		"address": "Urbanización de ejemplo",
 		"property_type": "villa",
 		"bedrooms": 4,
 		"pool": true

@@ -126,30 +126,13 @@ add_filter(
 		$inf = mis_est_informe();
 		$t['eyebrow'] = $es ? 'Propietarios · Estimación de ingresos' : 'Owners · Income estimate';
 		$t['title']   = $es ? 'Tu estimación de ingresos' : 'Your income estimate';
-		$t['lead']    = is_array( $inf ) ? mis_est_resumen( $inf, $es ) : '';
+		$fecha        = is_array( $inf ) ? mis_est_fecha( (string) ( $inf['created_at'] ?? '' ), $es ) : '';
+		$t['lead']    = '' !== $fecha ? sprintf( mis_est_textos_informe( $es )['hecho'], $fecha ) : '';
 		return $t;
 	},
 	10,
 	2
 );
-
-/** «Villa, 4 dormitorios, con piscina · New Golden Mile y Estepona». */
-function mis_est_resumen( array $inf, bool $es ): string {
-	$r     = (array) ( $inf['request'] ?? array() );
-	$tipo  = mis_est_tipos()[ $r['property_type'] ?? '' ] ?? null;
-	$beds  = (int) ( $r['bedrooms'] ?? 0 );
-	$parts = array();
-	if ( $tipo ) {
-		$parts[] = $es ? $tipo[1] : $tipo[0];
-	}
-	$parts[] = 0 === $beds ? ( $es ? 'estudio' : 'studio' ) : sprintf( $es ? '%d dormitorios' : '%d bedrooms', $beds );
-	if ( isset( $r['pool'] ) && null !== $r['pool'] ) {
-		$parts[] = $r['pool'] ? ( $es ? 'con piscina' : 'with a pool' ) : ( $es ? 'sin piscina' : 'without a pool' );
-	}
-	$donde = trim( (string) ( $r['address'] ?? '' ) );
-	$area  = trim( (string) ( $r['area_label'] ?? '' ) );
-	return implode( ', ', $parts ) . ( $donde || $area ? ' · ' . ( $donde ? $donde . ( $area ? ', ' . $area : '' ) : $area ) : '' );
-}
 
 /** El contenido de la página se cambia por el informe. */
 add_filter(
@@ -165,16 +148,28 @@ function mis_est_textos_informe( bool $es ): array {
 		'eb'        => 'Estimación de mercado',
 		'h2'        => 'Lo que generan casas como la tuya',
 		'lead'      => 'Ingresos brutos por alquiler al año, tarifa media por noche y ocupación de alquileres vacacionales comparables cerca de tu casa.',
-		'p25'       => 'Rendimiento bajo',
-		'p50'       => 'Medio',
-		'p75'       => 'Rendimiento alto',
-		'p90'       => 'Rendimiento máximo',
-		'pct'       => 'Percentil %d',
+		'p25'       => 'Conservador',
+		'p50'       => 'Habitual',
+		'p75'       => 'Destacado',
+		'p90'       => 'Excelente',
+		'd25'       => 'Una de cada cuatro casas comparables gana menos',
+		'd50'       => 'La mitad de las casas comparables gana menos',
+		'd75'       => 'Tres de cada cuatro casas comparables ganan menos',
+		'd90'       => 'Nueve de cada diez casas comparables ganan menos',
+		'casa'      => 'Tu casa',
+		'c_tipo'    => 'Tipo de vivienda',
+		'c_dorm'    => 'Dormitorios',
+		'c_pisc'    => 'Piscina',
+		'c_donde'   => 'Ubicación',
+		'si'        => 'Sí',
+		'no'        => 'No',
+		'estudio'   => 'Estudio',
+		'hecho'     => 'Informe del %s',
 		'occ_s'     => '%s de ocupación',
-		'pct_note'  => 'En el percentil 25, una de cada cuatro casas comparables gana menos; en el 50, la mitad; en el 75, tres de cada cuatro, y en el 90, nueve de cada diez. PriceLabs no da la ocupación del percentil 90.',
+		'pct_note'  => 'PriceLabs no da la ocupación del nivel Excelente.',
 		'occ_season' => 'Ocupación mes a mes',
 		'occ_avg'   => 'Media',
-		'occ_range' => 'Percentiles 25 a 75',
+		'occ_range' => 'De Conservador a Destacado',
 		'night'     => '%s de media por noche',
 		'na'        => 'No disponible en estos datos',
 		'occ'       => 'Ocupación media del año',
@@ -209,16 +204,28 @@ function mis_est_textos_informe( bool $es ): array {
 		'eb'        => 'Market estimate',
 		'h2'        => 'What homes like yours earn',
 		'lead'      => 'Gross rental income per year, average nightly rate and occupancy of comparable holiday rentals near your home.',
-		'p25'       => 'Low performance',
-		'p50'       => 'Average',
-		'p75'       => 'High performance',
-		'p90'       => 'Top performance',
-		'pct'       => '%dth percentile',
+		'p25'       => 'Conservative',
+		'p50'       => 'Typical',
+		'p75'       => 'Strong',
+		'p90'       => 'Exceptional',
+		'd25'       => 'One in four comparable homes earns less',
+		'd50'       => 'Half of comparable homes earn less',
+		'd75'       => 'Three in four comparable homes earn less',
+		'd90'       => 'Nine in ten comparable homes earn less',
+		'casa'      => 'Your home',
+		'c_tipo'    => 'Type of home',
+		'c_dorm'    => 'Bedrooms',
+		'c_pisc'    => 'Pool',
+		'c_donde'   => 'Location',
+		'si'        => 'Yes',
+		'no'        => 'No',
+		'estudio'   => 'Studio',
+		'hecho'     => 'Report of %s',
 		'occ_s'     => '%s occupancy',
-		'pct_note'  => 'At the 25th percentile, one in four comparable homes earns less; at the 50th, half; at the 75th, three in four; and at the 90th, nine in ten. PriceLabs does not give occupancy at the 90th percentile.',
+		'pct_note'  => 'PriceLabs does not give occupancy for the exceptional level.',
 		'occ_season' => 'Monthly occupancy through the year',
 		'occ_avg'   => 'Average',
-		'occ_range' => '25th to 75th percentile',
+		'occ_range' => 'Conservative to strong',
 		'night'     => '%s average per night',
 		'na'        => 'Not in this data',
 		'occ'       => 'Average occupancy over the year',
@@ -390,7 +397,7 @@ function mis_est_datos_graficos( array $monthly, array $t, bool $es ): array {
 	};
 	$pct = array();
 	foreach ( array( 'p25', 'p50', 'p75', 'p90' ) as $k ) {
-		$pct[ $k ] = sprintf( $t['pct'], (int) substr( $k, 1 ) );
+		$pct[ $k ] = $t[ $k ];
 	}
 	return array(
 		'locale'    => $es ? 'es-ES' : 'en-GB',
@@ -410,7 +417,7 @@ function mis_est_datos_graficos( array $monthly, array $t, bool $es ): array {
 		'labels'    => $pct + array(
 			'avg'   => $t['occ_avg'],
 			'range' => $t['occ_range'],
-			'hint'  => $es ? 'Toca un percentil de la leyenda para ocultarlo o mostrarlo.' : 'Tap a percentile in the legend to hide or show it.',
+			'hint'  => $es ? 'Toca un nivel de la leyenda para ocultarlo o mostrarlo.' : 'Tap a level in the legend to hide or show it.',
 		),
 	);
 }
@@ -432,6 +439,33 @@ add_action(
 		wp_enqueue_script( 'mis-informe-graficos', $base . 'informe-graficos.js', array( 'chartjs' ), (string) filemtime( $dir . 'informe-graficos.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
 	}
 );
+
+/** «Tu casa»: tipo, dormitorios, piscina y ubicación, bien visibles encima de las cifras. */
+function mis_est_casa_html( array $inf, array $t, bool $es ): string {
+	$r     = (array) ( $inf['request'] ?? array() );
+	$tipo  = mis_est_tipos()[ $r['property_type'] ?? '' ] ?? null;
+	$beds  = isset( $r['bedrooms'] ) ? (int) $r['bedrooms'] : null;
+	$donde = trim( (string) ( $r['address'] ?? '' ) );
+	$area  = trim( (string) ( $r['area_label'] ?? '' ) );
+	$items = array();
+	if ( $tipo ) {
+		$items[] = array( $t['c_tipo'], $es ? $tipo[1] : $tipo[0] );
+	}
+	if ( null !== $beds ) {
+		$items[] = array( $t['c_dorm'], 0 === $beds ? $t['estudio'] : (string) $beds );
+	}
+	if ( isset( $r['pool'] ) && null !== $r['pool'] ) {
+		$items[] = array( $t['c_pisc'], $r['pool'] ? $t['si'] : $t['no'] );
+	}
+	if ( '' !== $donde || '' !== $area ) {
+		$items[] = array( $t['c_donde'], $donde ? $donde . ( $area ? ', ' . $area : '' ) : $area, true );
+	}
+	$h = '';
+	foreach ( $items as $i ) {
+		$h .= sprintf( '<div%s><dt>%s</dt><dd>%s</dd></div>', empty( $i[2] ) ? '' : ' class="mis-est__casa-donde"', esc_html( $i[0] ), esc_html( $i[1] ) );
+	}
+	return '' === $h ? '' : '<div class="mis-est__casa"><p class="mis-est__lbl">' . esc_html( $t['casa'] ) . '</p><dl>' . $h . '</dl></div>';
+}
 
 /** Tarjeta de la portada: cabecera + cuerpo, como la del formulario. */
 function mis_est_tarjeta( string $eb, string $h2, string $lead, string $body, string $id = '' ): string {
@@ -475,10 +509,10 @@ function mis_est_informe_html(): string {
 				return '';
 			}
 			return sprintf(
-				'<div class="mis-est__sc%s"><span class="mis-est__sk">%s <span class="mis-est__sp">%s</span></span><span class="mis-est__sv">%s</span><span class="mis-est__sa">%s</span>%s</div>',
+				'<div class="mis-est__sc%s"><span class="mis-est__sk">%s</span><span class="mis-est__sp">%s</span><span class="mis-est__sv">%s</span><span class="mis-est__sa">%s</span>%s</div>',
 				'p50' === $k ? ' mis-est__sc--mid' : '',
 				esc_html( $t[ $k ] ),
-				esc_html( sprintf( $t['pct'], (int) substr( $k, 1 ) ) ),
+				esc_html( $t[ 'd' . substr( $k, 1 ) ] ),
 				esc_html( mis_est_eur( $d['annual'] ?? 0, $es ) ),
 				esc_html( ! empty( $d['adr'] ) ? sprintf( $t['night'], mis_est_eur( $d['adr'], $es ) ) : $t['na'] ),
 				is_numeric( $d['occupancy'] ?? null ) ? '<span class="mis-est__sa">' . esc_html( sprintf( $t['occ_s'], $occ( $d['occupancy'] ) ) ) . '</span>' : ''
@@ -491,6 +525,7 @@ function mis_est_informe_html(): string {
 		$scen = $esc( 'p25' ) . $esc( 'p50' ) . $esc( 'p75' ) . $esc( 'p90' );
 		$n    = count( array_filter( array( 'p25', 'p50', 'p75', 'p90' ), static fn( $k ) => isset( $sc[ $k ] ) && is_array( $sc[ $k ] ) ) );
 		$body = '<div class="mis-est mis-est--informe"><div class="mis-est__out">'
+			. mis_est_casa_html( $inf, $t, $es )
 			. '<div class="mis-est__scen mis-est__scen--' . $n . '">' . $scen . '</div>'
 			. '<p class="mis-est__fine">' . esc_html( $t['pct_note'] ) . '</p>'
 			. '<div class="mis-est__kpis">'

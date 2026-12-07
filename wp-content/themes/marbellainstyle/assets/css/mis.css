@@ -1599,12 +1599,21 @@ main.mis-tour-ficha { margin-block-start: 0; }
 .mis-est__out { min-width: 0; padding: 1.5rem 1.25rem; }
 .mis-est__out > p { margin: 0; }
 .mis-est__scen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin: 0 0 1.5rem; }
-.mis-est__sc { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 1rem; padding: 0.9rem 1rem; border: 1px solid var(--mis-line); }
+.mis-est__sc { display: grid; grid-template-columns: 1fr; align-content: start; gap: 0.2rem; padding: 0.9rem 1rem; border: 1px solid var(--mis-line); }
 .mis-est__sc--mid { border-color: var(--wp--preset--color--primary); background: var(--wp--preset--color--tertiary); }
 .mis-est__sk { font-family: var(--mis-label-font); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--wp--preset--color--secondary); }
 .mis-est__sc--mid .mis-est__sk { color: var(--wp--preset--color--primary-alt); }
-.mis-est__sv { grid-row: span 3; align-self: center; font-family: var(--wp--preset--font-family--heading); font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem); line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.mis-est__sp { display: block; margin-top: 0.15rem; font-weight: 400; letter-spacing: 0.08em; text-transform: none; font-family: var(--wp--preset--font-family--primary); }
+.mis-est__sv { margin: 0.35rem 0 0.15rem; align-self: center; font-family: var(--wp--preset--font-family--heading); font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem); line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mis-est__sp { display: block; margin: 0.25rem 0 0.1rem; font-size: 0.75rem; line-height: 1.4; color: var(--wp--preset--color--secondary); }
+.mis-est__casa { margin: 0 0 1.75rem; padding: 0 0 1.5rem; border-bottom: 1px solid var(--mis-line); }
+.mis-est__casa dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 1.5rem; margin: 0.75rem 0 0; }
+.mis-est__casa dt { font-size: 0.75rem; color: var(--wp--preset--color--secondary); }
+.mis-est__casa dd { margin: 0.15rem 0 0; font-family: var(--wp--preset--font-family--heading); font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.625rem); line-height: 1.2; color: var(--wp--preset--color--main); }
+.mis-est__casa-donde { grid-column: 1 / -1; }
+@media (min-width: 900px) {
+	.mis-est__casa dl { grid-template-columns: auto auto auto minmax(0, 1fr); gap: 1rem 3rem; }
+	.mis-est__casa-donde { grid-column: auto; }
+}
 .mis-est__scen + .mis-est__fine { margin: -0.75rem 0 1.5rem !important; }
 .mis-est__sa { font-size: 0.75rem; color: var(--wp--preset--color--secondary); font-variant-numeric: tabular-nums; }
 .mis-est__kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem; }
