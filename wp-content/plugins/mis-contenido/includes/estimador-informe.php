@@ -152,10 +152,17 @@ function mis_est_textos_informe( bool $es ): array {
 		'p50'       => 'En la media',
 		'p75'       => 'Alto',
 		'p90'       => 'Entre las mejores',
-		'd25'       => 'Una de cada cuatro casas comparables gana menos',
-		'd50'       => 'La mitad de las casas comparables gana menos',
-		'd75'       => 'Tres de cada cuatro casas comparables ganan menos',
-		'd90'       => 'Nueve de cada diez casas comparables ganan menos',
+		'd25'       => 'El 25 % de las casas comparables gana esto o menos',
+		'd50'       => 'La mitad de las casas comparables gana más y la otra mitad, menos',
+		'd75'       => 'Solo el 25 % de las casas comparables gana más',
+		'd90'       => 'Solo el 10 % de las casas comparables gana más',
+		'e25'       => 'Es la referencia prudente: tres de cada cuatro casas parecidas a la tuya en la zona ganan más que esta cifra.',
+		'e50'       => 'Es la cifra central del mercado para una casa con las características de la tuya en la zona.',
+		'e75'       => 'Esta cifra supera a tres de cada cuatro casas parecidas a la tuya en la zona.',
+		'e90'       => 'Es lo que consiguen las casas que mejor funcionan entre las parecidas a la tuya en la zona: superan a nueve de cada diez.',
+		'pos'       => 'Posición en el mercado',
+		'pos_bajo'  => '%d %% gana menos',
+		'pos_alto'  => '%d %% gana más',
 		'casa'      => 'Tu casa',
 		'c_tipo'    => 'Tipo',
 		'c_dorm'    => 'Dormitorios',
@@ -211,10 +218,17 @@ function mis_est_textos_informe( bool $es ): array {
 		'p50'       => 'Average',
 		'p75'       => 'High',
 		'p90'       => 'Among the best',
-		'd25'       => 'One in four comparable homes earns less',
-		'd50'       => 'Half of comparable homes earn less',
-		'd75'       => 'Three in four comparable homes earn less',
-		'd90'       => 'Nine in ten comparable homes earn less',
+		'd25'       => '25% of comparable homes earn this or less',
+		'd50'       => 'Half of comparable homes earn more and half earn less',
+		'd75'       => 'Only 25% of comparable homes earn more',
+		'd90'       => 'Only 10% of comparable homes earn more',
+		'e25'       => 'This is the cautious benchmark: three in four homes like yours in the area earn more than this figure.',
+		'e50'       => 'This is the middle of the market for a home with the features of yours in the area.',
+		'e75'       => 'This figure is ahead of three in four homes like yours in the area.',
+		'e90'       => 'This is what the best-performing homes like yours in the area achieve: ahead of nine in ten.',
+		'pos'       => 'Position in the market',
+		'pos_bajo'  => '%d%% earn less',
+		'pos_alto'  => '%d%% earn more',
 		'casa'      => 'Your home',
 		'c_tipo'    => 'Type',
 		'c_dorm'    => 'Bedrooms',
@@ -473,6 +487,19 @@ function mis_est_casa_html( array $inf, array $t, bool $es ): string {
 	return '' === $h ? '' : '<div class="mis-est__casa"><p class="mis-est__lbl">' . esc_html( $t['casa'] ) . '</p><dl>' . $h . '</dl></div>';
 }
 
+/** Explicación del nivel elegido y su posición en el mercado (barra de 0 a 100). */
+function mis_est_posicion_html( int $p, array $t ): string {
+	return sprintf(
+		'<div class="mis-est__pos"><p class="mis-est__pos-h">%1$s</p><p class="mis-est__pos-p">%2$s</p><div class="mis-est__pos-bar" role="img" aria-label="%3$s"><span class="mis-est__pos-fill" style="width:%4$d%%"></span><span class="mis-est__pos-mark" style="left:%4$d%%"></span></div><div class="mis-est__pos-leg"><span>%5$s</span><span>%6$s</span></div></div>',
+		esc_html( $t[ 'd' . $p ] ),
+		esc_html( $t[ 'e' . $p ] ),
+		esc_attr( $t['pos'] . ': ' . sprintf( $t['pos_bajo'], $p ) . ', ' . sprintf( $t['pos_alto'], 100 - $p ) ),
+		$p,
+		esc_html( sprintf( $t['pos_bajo'], $p ) ),
+		esc_html( sprintf( $t['pos_alto'], 100 - $p ) )
+	);
+}
+
 /** Tarjeta de la portada: cabecera + cuerpo, como la del formulario. */
 function mis_est_tarjeta( string $eb, string $h2, string $lead, string $body, string $id = '' ): string {
 	return sprintf(
@@ -521,9 +548,9 @@ function mis_est_informe_html(): string {
 			$radios .= sprintf( '<input class="mis-est__radio" type="radio" name="mis-nivel" id="%1$s" value="%2$s"%3$s>', $id, $k, $k === $activo ? ' checked' : '' );
 			$tabs   .= sprintf( '<label for="%s" class="mis-est__tab mis-est__tab--%s">%s</label>', $id, $k, esc_html( $t[ $k ] ) );
 			$panels .= sprintf(
-				'<div class="mis-est__panel mis-est__panel--%s"><p class="mis-est__desc">%s</p><div class="mis-est__boxes">%s%s%s</div></div>',
+				'<div class="mis-est__panel mis-est__panel--%s">%s<div class="mis-est__boxes">%s%s%s</div></div>',
 				$k,
-				esc_html( $t[ 'd' . substr( $k, 1 ) ] ),
+				mis_est_posicion_html( (int) substr( $k, 1 ), $t ),
 				$caja( $t['b_rev'], mis_est_eur( $d['annual'] ?? 0, $es ) ),
 				$caja( $t['b_adr'], ! empty( $d['adr'] ) ? mis_est_eur( $d['adr'], $es ) : '—', empty( $d['adr'] ) ? $t['na'] : '' ),
 				$caja( $t['b_occ'], $occ( $d['occupancy'] ?? null ), is_numeric( $d['occupancy'] ?? null ) ? '' : ( 'p90' === $k ? $t['no_occ'] : $t['na'] ) )

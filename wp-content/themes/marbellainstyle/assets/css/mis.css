@@ -1616,7 +1616,13 @@ main.mis-tour-ficha { margin-block-start: 0; }
 #mis-nivel-p25:checked ~ .mis-est__tabs .mis-est__tab--p25, #mis-nivel-p50:checked ~ .mis-est__tabs .mis-est__tab--p50, #mis-nivel-p75:checked ~ .mis-est__tabs .mis-est__tab--p75, #mis-nivel-p90:checked ~ .mis-est__tabs .mis-est__tab--p90 { background: var(--wp--preset--color--main); color: #fff; }
 #mis-nivel-p25:focus-visible ~ .mis-est__tabs .mis-est__tab--p25, #mis-nivel-p50:focus-visible ~ .mis-est__tabs .mis-est__tab--p50, #mis-nivel-p75:focus-visible ~ .mis-est__tabs .mis-est__tab--p75, #mis-nivel-p90:focus-visible ~ .mis-est__tabs .mis-est__tab--p90 { outline: 2px solid var(--wp--preset--color--primary); outline-offset: 2px; }
 #mis-nivel-p25:checked ~ .mis-est__panels .mis-est__panel--p25, #mis-nivel-p50:checked ~ .mis-est__panels .mis-est__panel--p50, #mis-nivel-p75:checked ~ .mis-est__panels .mis-est__panel--p75, #mis-nivel-p90:checked ~ .mis-est__panels .mis-est__panel--p90 { display: block; }
-.mis-est__desc { margin: 0 0 0.9rem !important; font-size: 0.875rem; color: var(--wp--preset--color--secondary); }
+.mis-est__pos { margin: 0 0 1.25rem; padding: 1rem 1.1rem 0.9rem; background: var(--wp--preset--color--tertiary); }
+.mis-est__pos-h { margin: 0 !important; font-weight: 500; font-size: 1rem; line-height: 1.4; color: var(--wp--preset--color--main); }
+.mis-est__pos-p { margin: 0.3rem 0 0.9rem !important; font-size: 0.875rem; line-height: 1.5; color: var(--wp--preset--color--secondary); }
+.mis-est__pos-bar { position: relative; height: 8px; background: #fff; border: 1px solid var(--mis-line); }
+.mis-est__pos-fill { position: absolute; inset: 0 auto 0 0; background: var(--wp--preset--color--primary-accent); }
+.mis-est__pos-mark { position: absolute; top: -6px; width: 3px; height: 18px; margin-left: -1.5px; background: var(--wp--preset--color--main); }
+.mis-est__pos-leg { display: flex; justify-content: space-between; gap: 1rem; margin-top: 0.45rem; font-size: 0.75rem; color: var(--wp--preset--color--secondary); font-variant-numeric: tabular-nums; }
 .mis-est__boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 .mis-est__box:first-child { grid-column: 1 / -1; }
 .mis-est__box { display: flex; flex-direction: column; gap: 0.3rem; padding: 1rem 1.1rem; border: 1px solid var(--mis-line); background: #fff; }
