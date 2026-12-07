@@ -169,6 +169,39 @@ def destino_de_id(pid: str) -> str:
     return ""
 
 
+TELEFONO = re.compile(r"951\s?983\s?679|calendly\.com")
+INVITACION = re.compile(r"^(Browse|Descubre|Explora|Ready to plan|¿Empezamos)", re.I)
+
+
+def quitar_cta(h: str, quitado: list) -> str:
+    """Quita la llamada a la acción escrita a mano en el texto (teléfono, «Browse our villa
+    collection or contact our team…», «Contact our team to:» con su lista, Calendly): la pone
+    la plantilla al final de la entrada, con diseño y los datos de contacto de la web."""
+    sopa = BeautifulSoup(f"<div id='raiz'>{h}</div>", "lxml")
+    raiz = sopa.find(id="raiz")
+    fuera = []
+    for p in raiz.find_all("p", recursive=False):
+        texto = p.get_text(" ", strip=True)
+        enlaces = " ".join(a.get("href", "") for a in p.find_all("a"))
+        if TELEFONO.search(texto) or TELEFONO.search(enlaces):
+            fuera.append(p)
+            ant = p.find_previous_sibling()
+            if ant is not None and ant.name == "p" and (INVITACION.search(ant.get_text(strip=True)) or re.search(r"/(stay|contact)/", " ".join(a.get("href", "") for a in ant.find_all("a")))):
+                fuera.append(ant)
+        elif re.match(r"^Contact our (Marbella-based )?team to:?$", texto, re.I):
+            fuera.append(p)
+            sig = p.find_next_sibling()
+            if sig is not None and sig.name in ("ul", "ol"):
+                fuera.append(sig)
+        elif INVITACION.search(texto) and re.search(r"/(stay|contact)/", enlaces):
+            fuera.append(p)
+    for nodo in fuera:
+        if nodo.parent is not None:
+            quitado.append("llamada a la acción: " + nodo.get_text(" ", strip=True)[:120])
+            nodo.decompose()
+    return "\n".join(str(x) for x in raiz.contents if str(x).strip())
+
+
 def url_journal(ruta: str) -> str:
     """URL nueva de una entrada: /journal/<slug>/ o /es/blog/<slug>/ (plan de redirecciones)."""
     slug = ruta.rstrip("/").split("/")[-1]
@@ -204,7 +237,7 @@ def main() -> None:
     propias = {urllib.parse.urlsplit(f["URL actual"]).path for f in filas}
     for f in filas:
         lang, slug = f["Idioma"], f["URL actual"].rstrip("/").split("/")[-1]
-        q = urllib.parse.urlencode({"slug": slug, "lang": lang, "_embed": "wp:featuredmedia"})
+        q = urllib.parse.urlencode({"slug": slug, "lang": lang, "_embed": "wp:featuredmedia,wp:term"})
         datos = get_json(f"{API}?{q}")
         if not datos:
             sys.exit(f"✗ No encuentro {lang} /{slug}/ en la web actual")
@@ -213,6 +246,7 @@ def main() -> None:
         contenido = ordenar(shortcodes_a_html(p["content"]["rendered"], quitado))
         sin_destino: list = []
         contenido = cambiar_enlaces(contenido, propias, redirecciones, sin_destino)
+        contenido = quitar_cta(contenido, quitado)
         restos = SHORTCODE.findall(contenido)
         if restos:
             sys.exit(f"✗ Quedan shortcodes en {slug}: {restos[:3]}")
@@ -227,6 +261,12 @@ def main() -> None:
                 "contenido": contenido,
                 "foto": foto.get("source_url", ""),
                 "foto_alt": foto.get("alt_text", ""),
+                "categorias": [
+                    html.unescape(t["name"])
+                    for grupo in p.get("_embedded", {}).get("wp:term", [])
+                    for t in grupo
+                    if t.get("taxonomy") == "category"
+                ],
                 "traduccion_de": TRADUCCIONES.get(slug, "") if lang == "es" else "",
                 "accion": f["Acción"],
                 "quitado": quitado,

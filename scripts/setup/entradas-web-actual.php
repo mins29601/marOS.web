@@ -121,6 +121,9 @@ foreach ( $mis_datos as $e ) {
 	}
 	pll_set_post_language( $id, $e['lang'] );
 	update_post_meta( $id, 'mis_id_antiguo', (int) $e['id_antiguo'] );
+	// Público de la entrada: decide la llamada a la acción del final (huéspedes o propietarios).
+	$propietarios = (bool) preg_grep( '/rental management|alquiler vacacional/i', (array) ( $e['categorias'] ?? array() ) );
+	update_post_meta( $id, 'mis_publico', $propietarios ? 'owners' : 'guests' );
 
 	// Las fotos, con el id ya creado para que queden adjuntas a la entrada.
 	wp_update_post( array( 'ID' => $id, 'post_content' => wp_slash( mis_entrada_fotos_texto( $e['contenido'], $id ) ) ) );

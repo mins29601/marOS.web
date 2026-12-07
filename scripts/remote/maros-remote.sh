@@ -26,8 +26,9 @@ if [[ "$ACCION" == "entradas" ]]; then
 	# Entradas del Journal que se conservan de la web actual. Idempotente: no toca las que ya estén.
 	f="$MIS/current/scripts/setup/entradas-web-actual.php"
 	[[ -n "${4:-}" && -f "$f" ]] || { echo "✗ No encuentro $f (¿MIS_PATH?)"; exit 1; }
-	echo "→ Entradas del Journal de la web actual"
-	wp eval-file "$f"
+	# Con id «forzar» reescribe las 21 (pisa lo editado a mano en WordPress).
+	[[ "$ID" == "forzar" ]] && echo "→ Entradas del Journal de la web actual (forzar: reescribe las importadas)" || echo "→ Entradas del Journal de la web actual"
+	if [[ "$ID" == "forzar" ]]; then wp eval-file "$f" forzar; else wp eval-file "$f"; fi
 	# Plan de redirecciones (Julio, 30-11-2026): /journal/<slug>/ y /es/blog/<slug>/ (mis-contenido/includes/journal.php).
 	wp rewrite structure '/journal/%postname%/'
 	wp rewrite flush  # el .htaccess lo escribe deploy.sh
