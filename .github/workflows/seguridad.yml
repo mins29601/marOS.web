@@ -1,0 +1,91 @@
+# Escaneo de seguridad semanal de PRUEBAS (constitución XIV de marOS, marco de seguridad; Julio, 7-12-2026:
+# «Puedes ir preparándolo»). Solo pruebas, nunca producción, y sin ataques activos:
+# - OWASP ZAP baseline: araña la web y marOS y revisa en pasivo (cabeceras, cookies, fugas). No envía
+#   formularios, así que no crea solicitudes de reserva.
+# - Nuclei: fallos conocidos y errores de configuración, sin plantillas intrusivas, de DoS ni de fuzzing.
+# - WPScan: plugins y temas de WordPress con fallos conocidos (necesita el secreto WPSCAN_API_TOKEN, plan
+#   gratuito de wpscan.com; sin él, este paso se salta).
+# Entra por Cloudflare Access con el mismo token de servicio que el smoke del despliegue.
+# Falla (y GitHub avisa por email) si hay algo de riesgo alto o crítico. Informes en los artefactos del run.
+name: Seguridad pruebas
+
+on:
+  schedule:
+    - cron: "0 4 * * 1" # lunes, 05:00 en Madrid (06:00 en verano)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seguridad-pruebas
+  cancel-in-progress: true
+
+jobs:
+  escanear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: staging
+      url: ${{ vars.SITE_URL }}
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      MAROS_URL: ${{ vars.MAROS_STAGING_URL || 'https://maros-staging.mis-maros-mins29601.workers.dev' }}
+      CF_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      CF_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+      WPSCAN_TOKEN: ${{ secrets.WPSCAN_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ¿Entorno configurado?
+        run: |
+          case "$SITE_URL" in
+            https://staging.*) ;;
+            *) echo "::error::SITE_URL no es de pruebas ($SITE_URL). Este escaneo solo va contra pruebas."; exit 1 ;;
+          esac
+          [ -n "$CF_ID" ] && [ -n "$CF_SECRET" ] || { echo "::error::Faltan CF_ACCESS_CLIENT_ID y CF_ACCESS_CLIENT_SECRET en el entorno staging."; exit 1; }
+          mkdir -p informes && chmod 777 informes
+
+      - name: OWASP ZAP (web y marOS, pasivo)
+        run: |
+          # Cabeceras de Cloudflare Access en todas las peticiones (reglas «replacer» de ZAP).
+          access="-config replacer.full_list(0).description=cfid -config replacer.full_list(0).enabled=true \
+            -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=CF-Access-Client-Id \
+            -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$CF_ID \
+            -config replacer.full_list(1).description=cfsecret -config replacer.full_list(1).enabled=true \
+            -config replacer.full_list(1).matchtype=REQ_HEADER -config replacer.full_list(1).matchstr=CF-Access-Client-Secret \
+            -config replacer.full_list(1).regex=false -config replacer.full_list(1).replacement=$CF_SECRET \
+            -config spider.postform=false"
+          zap() {
+            docker run --rm -v "$PWD/informes:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+              zap-baseline.py -t "$1" -m 3 -I -J "zap-$2.json" -r "zap-$2.html" -z "$access" || true
+          }
+          zap "$SITE_URL" web
+          zap "$MAROS_URL" maros
+
+      - name: Nuclei (fallos conocidos, sin intrusivos)
+        run: |
+          for target in "$SITE_URL" "$MAROS_URL"; do
+            docker run --rm -v "$PWD/informes:/out" projectdiscovery/nuclei:latest -u "$target" \
+              -H "CF-Access-Client-Id: $CF_ID" -H "CF-Access-Client-Secret: $CF_SECRET" \
+              -severity medium,high,critical -exclude-tags intrusive,dos,fuzz,bruteforce \
+              -rate-limit 20 -silent -jsonl -o "/out/nuclei-$(echo "$target" | sed -E 's#https?://##; s#[^a-z0-9]+#-#g').jsonl" || true
+          done
+
+      - name: WPScan (plugins y temas)
+        if: env.WPSCAN_TOKEN != ''
+        run: |
+          docker run --rm wpscanteam/wpscan --url "$SITE_URL" --no-banner --format json \
+            --headers "CF-Access-Client-Id: $CF_ID; CF-Access-Client-Secret: $CF_SECRET" \
+            --enumerate vp,vt --plugins-detection passive --throttle 200 \
+            --api-token "$WPSCAN_TOKEN" > informes/wpscan.json || true
+
+      - name: Resumen
+        run: python3 scripts/seguridad-resumen.py informes >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: informes-seguridad
+          path: informes/
+          retention-days: 30
