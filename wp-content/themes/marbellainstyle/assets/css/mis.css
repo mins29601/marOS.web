@@ -1603,7 +1603,9 @@ main.mis-tour-ficha { margin-block-start: 0; }
 .mis-est__sc--mid { border-color: var(--wp--preset--color--primary); background: var(--wp--preset--color--tertiary); }
 .mis-est__sk { font-family: var(--mis-label-font); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--wp--preset--color--secondary); }
 .mis-est__sc--mid .mis-est__sk { color: var(--wp--preset--color--primary-alt); }
-.mis-est__sv { grid-row: span 2; align-self: center; font-family: var(--wp--preset--font-family--heading); font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem); line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mis-est__sv { grid-row: span 3; align-self: center; font-family: var(--wp--preset--font-family--heading); font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem); line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mis-est__sp { display: block; margin-top: 0.15rem; font-weight: 400; letter-spacing: 0.08em; text-transform: none; font-family: var(--wp--preset--font-family--primary); }
+.mis-est__scen + .mis-est__fine { margin: -0.75rem 0 1.5rem !important; }
 .mis-est__sa { font-size: 0.75rem; color: var(--wp--preset--color--secondary); font-variant-numeric: tabular-nums; }
 .mis-est__kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem; }
 .mis-est__kpis > div { padding-top: 0.6rem; border-top: 1px solid var(--mis-line); }
@@ -1622,11 +1624,14 @@ main.mis-tour-ficha { margin-block-start: 0; }
 .mis-est__done { margin-top: 1.25rem !important; padding: 0.7rem 0.9rem; background: #EEF3EA; color: #34512A; font-size: 0.875rem; }
 .mis-est__accion .mis-est__err { margin-top: 1rem; }
 @media (min-width: 600px) {
-	.mis-est__scen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-	.mis-est__sc { grid-template-columns: 1fr; gap: 0.3rem; }
-	.mis-est__sv { grid-row: auto; }
+	.mis-est__scen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.mis-est__sc { grid-template-columns: 1fr; align-content: start; gap: 0.3rem; }
+	.mis-est__sv { grid-row: auto; margin: 0.35rem 0 0.15rem; }
 }
 @media (min-width: 900px) {
 	.mis-est__out { padding: 2rem 2.25rem 2.25rem; }
+	.mis-est__scen--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.mis-est__scen--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	.mis-est__charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
 	.mis-est__chart svg { min-width: 0; }
 }

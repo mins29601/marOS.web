@@ -4,19 +4,131 @@
 	"created_at": "2026-12-07T09:00:00+01:00",
 	"expires_at": "2027-01-06T09:00:00+01:00",
 	"data_date": "2026-12-01",
-	"request": { "area_label": "New Golden Mile and Estepona", "address": "", "property_type": "villa", "bedrooms": 4, "pool": true },
+	"request": {
+		"area_label": "Golden Mile",
+		"address": "",
+		"property_type": "villa",
+		"bedrooms": 4,
+		"pool": true
+	},
 	"scenarios": {
-		"low": { "annual": 50000, "adr": 250 },
-		"mid": { "annual": 110000, "adr": 500 },
-		"high": { "annual": 170000, "adr": 725 }
+		"p25": {
+			"annual": 100000,
+			"adr": 550,
+			"occupancy": 40
+		},
+		"p50": {
+			"annual": 140000,
+			"adr": 650,
+			"occupancy": 55
+		},
+		"p75": {
+			"annual": 185000,
+			"adr": 775,
+			"occupancy": 65
+		},
+		"p90": {
+			"annual": 240000,
+			"adr": 925,
+			"occupancy": null
+		}
 	},
-	"occupancy": 65,
-	"best_month": 7,
-	"listings": 48,
-	"monthly": {
-		"mid": [3100, 5100, 5000, 9500, 11200, 13100, 18600, 18000, 10100, 7900, 2800, 4000],
-		"high": [5800, 8900, 8900, 14700, 16300, 18700, 25200, 26700, 14000, 11900, 9000, 9300]
+	"occupancy": {
+		"avg": 55,
+		"p25": 40,
+		"p75": 65
 	},
-	"actions": { "registered": false, "booking_url": null },
-	"_mock": "Ejemplo local con las cifras del prototipo de la spec 070 (New Golden Mile y Estepona, villa, 3-4 dormitorios). No es un informe real."
+	"best_month": 8,
+	"listings": 45,
+	"monthly": [
+		{ "month": 1, "revenue": { "p25": 3300, "p50": 4300, "p75": 6300, "p90": 7300 },
+			"occupancy": {
+				"avg": 35,
+				"p25": 25,
+				"p75": 40
+			}
+		},
+		{ "month": 2, "revenue": { "p25": 3900, "p50": 5200, "p75": 7600, "p90": 9300 },
+			"occupancy": {
+				"avg": 35,
+				"p25": 25,
+				"p75": 45
+			}
+		},
+		{ "month": 3, "revenue": { "p25": 4200, "p50": 5900, "p75": 8400, "p90": 10200 },
+			"occupancy": {
+				"avg": 40,
+				"p25": 25,
+				"p75": 45
+			}
+		},
+		{ "month": 4, "revenue": { "p25": 7800, "p50": 10900, "p75": 14800, "p90": 19500 },
+			"occupancy": {
+				"avg": 55,
+				"p25": 40,
+				"p75": 70
+			}
+		},
+		{ "month": 5, "revenue": { "p25": 8200, "p50": 12100, "p75": 15900, "p90": 20300 },
+			"occupancy": {
+				"avg": 60,
+				"p25": 40,
+				"p75": 70
+			}
+		},
+		{ "month": 6, "revenue": { "p25": 12000, "p50": 16400, "p75": 21000, "p90": 26400 },
+			"occupancy": {
+				"avg": 65,
+				"p25": 45,
+				"p75": 75
+			}
+		},
+		{ "month": 7, "revenue": { "p25": 16800, "p50": 25200, "p75": 30900, "p90": 43800 },
+			"occupancy": {
+				"avg": 85,
+				"p25": 60,
+				"p75": 100
+			}
+		},
+		{ "month": 8, "revenue": { "p25": 18600, "p50": 26000, "p75": 33800, "p90": 45100 },
+			"occupancy": {
+				"avg": 80,
+				"p25": 55,
+				"p75": 100
+			}
+		},
+		{ "month": 9, "revenue": { "p25": 8400, "p50": 11400, "p75": 16400, "p90": 20300 },
+			"occupancy": {
+				"avg": 55,
+				"p25": 40,
+				"p75": 65
+			}
+		},
+		{ "month": 10, "revenue": { "p25": 7600, "p50": 10400, "p75": 14600, "p90": 17900 },
+			"occupancy": {
+				"avg": 55,
+				"p25": 40,
+				"p75": 65
+			}
+		},
+		{ "month": 11, "revenue": { "p25": 3400, "p50": 5200, "p75": 6700, "p90": 8400 },
+			"occupancy": {
+				"avg": 40,
+				"p25": 25,
+				"p75": 45
+			}
+		},
+		{ "month": 12, "revenue": { "p25": 4300, "p50": 5900, "p75": 8400, "p90": 10200 },
+			"occupancy": {
+				"avg": 40,
+				"p25": 30,
+				"p75": 45
+			}
+		}
+	],
+	"actions": {
+		"registered": false,
+		"booking_url": null
+	},
+	"_mock": "Ejemplo local con la casilla sintética golden-mile-villa-4 de marOS (test/fixtures/revenue-estimator-070), redondeada como la web. No son datos de PriceLabs."
 }

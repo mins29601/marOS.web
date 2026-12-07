@@ -5,8 +5,9 @@
  *
  * El enlace llega por email desde marOS. La página es la de propietarios (page-listado.html, con su
  * portada) con el contenido cambiado por el informe que WordPress pide a marOS con el token
- * (GET /v1/owner-estimates/report/{token}): tres escenarios, ingresos mes a mes, ocupación, mejor
- * mes, anuncios comparables, fecha de los datos y «Powered by PriceLabs», con la nota de estimación.
+ * (GET /v1/owner-estimates/report/{token}): ingresos al año y tarifa media en los percentiles 25, 50,
+ * 75 y 90 de PriceLabs, ingresos y ocupación mes a mes (Julio, 7-12-2026: «tiene que mostrar revenue y
+ * también ocupación»), ocupación media, mejor mes, anuncios comparables, fecha de los datos y «Powered by PriceLabs», con la nota de estimación.
  * Dos acciones: dar de alta la propiedad (POST …/register) y reservar una cita online (booking_url de
  * marOS; mientras no haya herramienta de citas, la consulta de la página).
  *
@@ -163,13 +164,20 @@ function mis_est_textos_informe( bool $es ): array {
 	return $es ? array(
 		'eb'        => 'Estimación de mercado',
 		'h2'        => 'Lo que generan casas como la tuya',
-		'lead'      => 'Ingresos brutos por alquiler al año de alquileres vacacionales comparables cerca de tu casa, de rendimiento bajo a alto.',
-		'low'       => 'Rendimiento bajo',
-		'mid'       => 'Medio',
-		'high'      => 'Rendimiento alto',
+		'lead'      => 'Ingresos brutos por alquiler al año, tarifa media por noche y ocupación de alquileres vacacionales comparables cerca de tu casa.',
+		'p25'       => 'Rendimiento bajo',
+		'p50'       => 'Medio',
+		'p75'       => 'Rendimiento alto',
+		'p90'       => 'Rendimiento máximo',
+		'pct'       => 'Percentil %d',
+		'occ_s'     => '%s de ocupación',
+		'pct_note'  => 'En el percentil 25, una de cada cuatro casas comparables gana menos; en el 50, la mitad; en el 75, tres de cada cuatro, y en el 90, nueve de cada diez. PriceLabs no da la ocupación del percentil 90.',
+		'occ_season' => 'Ocupación mes a mes',
+		'occ_avg'   => 'Media',
+		'occ_range' => 'Percentiles 25 a 75',
 		'night'     => '%s de media por noche',
 		'na'        => 'No disponible en estos datos',
-		'occ'       => 'Ocupación media',
+		'occ'       => 'Ocupación media del año',
 		'best'      => 'Mejor mes',
 		'list'      => 'Anuncios comparables',
 		'season'    => 'Ingresos mes a mes',
@@ -200,13 +208,20 @@ function mis_est_textos_informe( bool $es ): array {
 	) : array(
 		'eb'        => 'Market estimate',
 		'h2'        => 'What homes like yours earn',
-		'lead'      => 'Gross rental income per year from comparable holiday rentals near your home, from low to high performance.',
-		'low'       => 'Low performance',
-		'mid'       => 'Average',
-		'high'      => 'High performance',
+		'lead'      => 'Gross rental income per year, average nightly rate and occupancy of comparable holiday rentals near your home.',
+		'p25'       => 'Low performance',
+		'p50'       => 'Average',
+		'p75'       => 'High performance',
+		'p90'       => 'Top performance',
+		'pct'       => '%dth percentile',
+		'occ_s'     => '%s occupancy',
+		'pct_note'  => 'At the 25th percentile, one in four comparable homes earns less; at the 50th, half; at the 75th, three in four; and at the 90th, nine in ten. PriceLabs does not give occupancy at the 90th percentile.',
+		'occ_season' => 'Monthly occupancy through the year',
+		'occ_avg'   => 'Average',
+		'occ_range' => '25th to 75th percentile',
 		'night'     => '%s average per night',
 		'na'        => 'Not in this data',
-		'occ'       => 'Average occupancy',
+		'occ'       => 'Average occupancy over the year',
 		'best'      => 'Best month',
 		'list'      => 'Comparable listings',
 		'season'    => 'Monthly income through the year',
@@ -251,48 +266,117 @@ function mis_est_fecha( string $iso, bool $es ): string {
 	return $es ? gmdate( 'j', $ts ) . ' de ' . $m . ' de ' . gmdate( 'Y', $ts ) : gmdate( 'j', $ts ) . ' ' . $m . ' ' . gmdate( 'Y', $ts );
 }
 
-/** Gráfico de barras mes a mes (medio y alto), en SVG desde el servidor: sin JavaScript. */
-function mis_est_grafico( array $mid, array $high, array $t, bool $es ): string {
-	$w    = 640;
-	$h    = 220;
-	$pl   = 46;
-	$pr   = 4;
-	$pt   = 26;
-	$pb   = 24;
-	$iw   = $w - $pl - $pr;
-	$ih   = $h - $pt - $pb;
-	$max  = max( 1, max( array_map( 'floatval', $high ?: $mid ) ), max( array_map( 'floatval', $mid ) ) );
-	$p    = 10 ** floor( log10( $max / 4 ) );
-	$f    = $max / 4 / $p;
-	$step = ( $f <= 1 ? 1 : ( $f <= 2 ? 2 : ( $f <= 5 ? 5 : 10 ) ) ) * $p;
+/** Valores de un mes del informe: $m[ $grupo ][ $clave ] como número o null. */
+function mis_est_mes( array $m, string $grupo, string $clave ): ?float {
+	$v = $m[ $grupo ][ $clave ] ?? null;
+	return is_numeric( $v ) ? (float) $v : null;
+}
+
+/** Marco común de los gráficos: SVG, rejilla con su eje y leyenda. */
+function mis_est_svg_marco( float $top, float $step, callable $fmt, array $leyenda, string $label ): array {
+	$g = array( 'w' => 640, 'h' => 230, 'pl' => 46, 'pr' => 4, 'pt' => 32, 'pb' => 24 );
+	$g['iw'] = $g['w'] - $g['pl'] - $g['pr'];
+	$g['ih'] = $g['h'] - $g['pt'] - $g['pb'];
+	$g['bw'] = $g['iw'] / 12;
+	$g['y']  = static fn( float $v ): float => $g['pt'] + $g['ih'] - min( $v, $top ) / $top * $g['ih'];
+	$s       = sprintf( '<svg viewBox="0 0 %d %d" role="img" aria-label="%s">', $g['w'], $g['h'], esc_attr( $label ) );
+	for ( $v = 0; $v <= $top + 0.001; $v += $step ) {
+		$y  = $g['y']( $v );
+		$s .= sprintf( '<line x1="%d" x2="%d" y1="%.1f" y2="%.1f" stroke="#DDDCDC"/><text x="%d" y="%.1f" text-anchor="end" font-size="11" fill="#6E6E6E">%s</text>', $g['pl'], $g['w'] - $g['pr'], $y, $y, $g['pl'] - 8, $y + 4, esc_html( $fmt( $v ) ) );
+	}
+	$x = $g['pl'];
+	foreach ( $leyenda as $l ) {
+		$s .= 'line' === $l[0]
+			? sprintf( '<line x1="%1$d" x2="%1$d" y1="5" y2="17" stroke="%2$s" stroke-width="1.5"/><line x1="%3$d" x2="%4$d" y1="5" y2="5" stroke="%2$s" stroke-width="1.5"/><line x1="%3$d" x2="%4$d" y1="17" y2="17" stroke="%2$s" stroke-width="1.5"/>', $x + 5, $l[1], $x + 1, $x + 9 )
+			: sprintf( '<rect x="%d" y="6" width="10" height="10" fill="%s"/>', $x, $l[1] );
+		$s .= sprintf( '<text x="%d" y="15" font-size="11" fill="#252728">%s</text>', $x + 16, esc_html( $l[2] ) );
+		$x += 26 + (int) ceil( mb_strlen( $l[2] ) * 6.2 );
+	}
+	return array( $g, $s );
+}
+
+/** Paso «bonito» de la rejilla para unas 4 líneas. */
+function mis_est_paso( float $max ): float {
+	$p = 10 ** floor( log10( max( 1, $max ) / 4 ) );
+	$f = $max / 4 / $p;
+	return ( $f <= 1 ? 1 : ( $f <= 2 ? 2 : ( $f <= 5 ? 5 : 10 ) ) ) * $p;
+}
+
+/**
+ * Ingresos mes a mes: barras superpuestas de los percentiles 90, 75, 50 y 25 (cada una tapa a la
+ * mayor), en SVG desde el servidor, sin JavaScript.
+ */
+function mis_est_grafico( array $monthly, array $t, bool $es ): string {
+	$keys = array( 'p90' => '#F3EFE9', 'p75' => '#E5DFD5', 'p50' => '#A67C36', 'p25' => '#6E5225' );
+	$max  = 1;
+	foreach ( $monthly as $m ) {
+		foreach ( array_keys( $keys ) as $k ) {
+			$max = max( $max, (float) mis_est_mes( (array) $m, 'revenue', $k ) );
+		}
+	}
+	$step = mis_est_paso( $max );
 	$top  = ceil( $max / $step ) * $step;
-	$bw   = $iw / 12;
-	$s    = sprintf( '<svg viewBox="0 0 %d %d" role="img" aria-label="%s">', $w, $h, esc_attr( $t['season'] ) );
-	for ( $v = 0; $v <= $top; $v += $step ) {
-		$y  = $pt + $ih - $v / $top * $ih;
-		$s .= sprintf( '<line x1="%d" x2="%d" y1="%.1f" y2="%.1f" stroke="#DDDCDC"/><text x="%d" y="%.1f" text-anchor="end" font-size="11" fill="#6E6E6E">%s</text>', $pl, $w - $pr, $y, $y, $pl - 8, $y + 4, $v >= 1000 ? ( $v / 1000 ) . 'k' : (int) $v );
+	$ley  = array();
+	foreach ( array( 'p25', 'p50', 'p75', 'p90' ) as $i => $k ) {
+		$ley[] = array( 'rect', $keys[ $k ], 'P' . substr( $k, 1 ) );
 	}
-	foreach ( $mid as $i => $v ) {
-		$x   = $pl + $i * $bw + $bw * .18;
-		$bww = $bw * .64;
-		$hi  = (float) ( $high[ $i ] ?? $v );
-		$y75 = $pt + $ih - $hi / $top * $ih;
-		$y50 = $pt + $ih - (float) $v / $top * $ih;
-		$s  .= sprintf(
-			'<rect x="%1$.1f" y="%2$.1f" width="%3$.1f" height="%4$.1f" fill="#E5DFD5"/><rect x="%1$.1f" y="%5$.1f" width="%3$.1f" height="%6$.1f" fill="#A67C36"><title>%7$s</title></rect><text x="%8$.1f" y="%9$d" text-anchor="middle" font-size="11" fill="#6E6E6E">%10$s</text>',
-			$x,
-			$y75,
-			$bww,
-			$pt + $ih - $y75,
-			$y50,
-			$pt + $ih - $y50,
-			esc_html( ucfirst( $t['monthsL'][ $i ] ) . ': ' . mis_est_eur( $v, $es ) . ' – ' . mis_est_eur( $hi, $es ) ),
-			$x + $bww / 2,
-			$h - 6,
-			esc_html( $t['months'][ $i ] )
-		);
+	list( $g, $s ) = mis_est_svg_marco( $top, $step, static fn( $v ) => $v >= 1000 ? ( $v / 1000 ) . 'k' : (string) (int) $v, $ley, $t['season'] );
+	foreach ( array_values( $monthly ) as $i => $m ) {
+		$m   = (array) $m;
+		$x   = $g['pl'] + $i * $g['bw'] + $g['bw'] * .18;
+		$bww = $g['bw'] * .64;
+		$tip = array();
+		foreach ( $keys as $k => $color ) {
+			$v = mis_est_mes( $m, 'revenue', $k );
+			if ( null === $v ) {
+				continue;
+			}
+			$y     = $g['y']( $v );
+			$s    .= sprintf( '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"%s/>', $x, $y, $bww, $g['pt'] + $g['ih'] - $y, $color, 'p90' === $k ? ' stroke="#DDDCDC"' : '' );
+			$tip[] = 'P' . substr( $k, 1 ) . ' ' . mis_est_eur( $v, $es );
+		}
+		$s .= sprintf( '<rect x="%.1f" y="%d" width="%.1f" height="%d" fill="transparent"><title>%s</title></rect>', $x, $g['pt'], $bww, $g['ih'], esc_html( ucfirst( $t['monthsL'][ $i ] ) . ': ' . implode( ' · ', array_reverse( $tip ) ) ) );
+		$s .= sprintf( '<text x="%.1f" y="%d" text-anchor="middle" font-size="11" fill="#6E6E6E">%s</text>', $x + $bww / 2, $g['h'] - 6, esc_html( $t['months'][ $i ] ) );
 	}
-	$s .= sprintf( '<rect x="%1$d" y="5" width="10" height="10" fill="#A67C36"/><text x="%2$d" y="14" font-size="11" fill="#252728">%3$s</text><rect x="%4$d" y="5" width="10" height="10" fill="#E5DFD5"/><text x="%5$d" y="14" font-size="11" fill="#252728">%6$s</text>', $pl, $pl + 16, esc_html( $t['mid'] ), $pl + 96, $pl + 112, esc_html( $t['high'] ) );
+	return $s . '</svg>';
+}
+
+/** Ocupación mes a mes: barra de la media y raya de los percentiles 25 a 75. */
+function mis_est_grafico_ocupacion( array $monthly, array $t ): string {
+	list( $g, $s ) = mis_est_svg_marco(
+		100,
+		25,
+		static fn( $v ) => (int) $v . ' %',
+		array( array( 'rect', '#A67C36', $t['occ_avg'] ), array( 'line', '#252728', $t['occ_range'] ) ),
+		$t['occ_season']
+	);
+	foreach ( array_values( $monthly ) as $i => $m ) {
+		$m   = (array) $m;
+		$x   = $g['pl'] + $i * $g['bw'] + $g['bw'] * .18;
+		$bww = $g['bw'] * .64;
+		$cx  = $x + $bww / 2;
+		$avg = mis_est_mes( $m, 'occupancy', 'avg' );
+		$p25 = mis_est_mes( $m, 'occupancy', 'p25' );
+		$p75 = mis_est_mes( $m, 'occupancy', 'p75' );
+		if ( null !== $avg ) {
+			$y  = $g['y']( $avg );
+			$s .= sprintf( '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="#A67C36"/>', $x, $y, $bww, $g['pt'] + $g['ih'] - $y );
+		}
+		if ( null !== $p25 && null !== $p75 ) {
+			$y1 = $g['y']( $p75 );
+			$y2 = $g['y']( $p25 );
+			$s .= sprintf( '<line x1="%1$.1f" x2="%1$.1f" y1="%2$.1f" y2="%3$.1f" stroke="#252728" stroke-width="1.5"/><line x1="%4$.1f" x2="%5$.1f" y1="%2$.1f" y2="%2$.1f" stroke="#252728" stroke-width="1.5"/><line x1="%4$.1f" x2="%5$.1f" y1="%3$.1f" y2="%3$.1f" stroke="#252728" stroke-width="1.5"/>', $cx, $y1, $y2, $cx - 5, $cx + 5 );
+		}
+		$tip = array();
+		if ( null !== $avg ) {
+			$tip[] = $t['occ_avg'] . ' ' . (int) $avg . ' %';
+		}
+		if ( null !== $p25 && null !== $p75 ) {
+			$tip[] = 'P25–P75 ' . (int) $p25 . '–' . (int) $p75 . ' %';
+		}
+		$s .= sprintf( '<rect x="%.1f" y="%d" width="%.1f" height="%d" fill="transparent"><title>%s</title></rect>', $x, $g['pt'], $bww, $g['ih'], esc_html( ucfirst( $t['monthsL'][ $i ] ) . ': ' . implode( ' · ', $tip ) ) );
+		$s .= sprintf( '<text x="%.1f" y="%d" text-anchor="middle" font-size="11" fill="#6E6E6E">%s</text>', $cx, $g['h'] - 6, esc_html( $t['months'][ $i ] ) );
+	}
 	return $s . '</svg>';
 }
 
@@ -327,31 +411,44 @@ function mis_est_informe_html(): string {
 	$call    = '' !== $booking ? $booking : $talk;
 	$expira  = mis_est_fecha( (string) ( $inf['expires_at'] ?? '' ), $es );
 	$fecha   = mis_est_fecha( (string) ( $inf['data_date'] ?? '' ), $es );
-	$ok      = 'ok' === ( $inf['status'] ?? '' ) && ! empty( $inf['scenarios']['mid'] );
+	$ok      = 'ok' === ( $inf['status'] ?? '' ) && ! empty( $inf['scenarios']['p50'] );
 
 	if ( $ok ) {
 		$sc   = (array) $inf['scenarios'];
-		$esc  = static function ( string $k, string $cls = '' ) use ( $sc, $t, $es ): string {
-			$d = $sc[ $k ] ?? null;
+		$occ  = static fn( $v ): string => is_numeric( $v ) ? (int) $v . ' %' : '—';
+		$esc  = static function ( string $k ) use ( $sc, $t, $es, $occ ): string {
+			$d = isset( $sc[ $k ] ) && is_array( $sc[ $k ] ) ? $sc[ $k ] : null;
+			if ( null === $d ) {
+				return '';
+			}
 			return sprintf(
-				'<div class="mis-est__sc%s"><span class="mis-est__sk">%s</span><span class="mis-est__sv">%s</span><span class="mis-est__sa">%s</span></div>',
-				$cls,
+				'<div class="mis-est__sc%s"><span class="mis-est__sk">%s <span class="mis-est__sp">%s</span></span><span class="mis-est__sv">%s</span><span class="mis-est__sa">%s</span>%s</div>',
+				'p50' === $k ? ' mis-est__sc--mid' : '',
 				esc_html( $t[ $k ] ),
-				esc_html( $d ? mis_est_eur( $d['annual'], $es ) : '—' ),
-				esc_html( $d && ! empty( $d['adr'] ) ? sprintf( $t['night'], mis_est_eur( $d['adr'], $es ) ) : $t['na'] )
+				esc_html( sprintf( $t['pct'], (int) substr( $k, 1 ) ) ),
+				esc_html( mis_est_eur( $d['annual'] ?? 0, $es ) ),
+				esc_html( ! empty( $d['adr'] ) ? sprintf( $t['night'], mis_est_eur( $d['adr'], $es ) ) : $t['na'] ),
+				is_numeric( $d['occupancy'] ?? null ) ? '<span class="mis-est__sa">' . esc_html( sprintf( $t['occ_s'], $occ( $d['occupancy'] ) ) ) . '</span>' : ''
 			);
 		};
 		$mes  = (int) ( $inf['best_month'] ?? 0 );
+		$oc   = $inf['occupancy'] ?? null;
+		$avg  = is_array( $oc ) ? ( $oc['avg'] ?? null ) : $oc;
 		$kpi  = static fn( string $v, string $k ) => '<div><span class="mis-est__v">' . esc_html( $v ) . '</span><span class="mis-est__k">' . esc_html( $k ) . '</span></div>';
+		$scen = $esc( 'p25' ) . $esc( 'p50' ) . $esc( 'p75' ) . $esc( 'p90' );
+		$n    = count( array_filter( array( 'p25', 'p50', 'p75', 'p90' ), static fn( $k ) => isset( $sc[ $k ] ) && is_array( $sc[ $k ] ) ) );
 		$body = '<div class="mis-est mis-est--informe"><div class="mis-est__out">'
-			. '<div class="mis-est__scen">' . $esc( 'low' ) . $esc( 'mid', ' mis-est__sc--mid' ) . $esc( 'high' ) . '</div>'
+			. '<div class="mis-est__scen mis-est__scen--' . $n . '">' . $scen . '</div>'
+			. '<p class="mis-est__fine">' . esc_html( $t['pct_note'] ) . '</p>'
 			. '<div class="mis-est__kpis">'
-			. $kpi( null !== ( $inf['occupancy'] ?? null ) ? (int) $inf['occupancy'] . ' %' : '—', $t['occ'] )
+			. $kpi( $occ( $avg ), $t['occ'] )
 			. $kpi( $mes >= 1 && $mes <= 12 ? ucfirst( $t['monthsL'][ $mes - 1 ] ) : '—', $t['best'] )
 			. $kpi( (string) (int) ( $inf['listings'] ?? 0 ), $t['list'] )
 			. '</div>';
-		if ( ! empty( $inf['monthly']['mid'] ) && 12 === count( (array) $inf['monthly']['mid'] ) ) {
-			$body .= '<p class="mis-est__lbl">' . esc_html( $t['season'] ) . '</p><div class="mis-est__chart">' . mis_est_grafico( (array) $inf['monthly']['mid'], (array) ( $inf['monthly']['high'] ?? array() ), $t, $es ) . '</div>';
+		$monthly = array_values( array_filter( (array) ( $inf['monthly'] ?? array() ), 'is_array' ) );
+		if ( 12 === count( $monthly ) ) {
+			$body .= '<div class="mis-est__charts"><div><p class="mis-est__lbl">' . esc_html( $t['season'] ) . '</p><div class="mis-est__chart">' . mis_est_grafico( $monthly, $t, $es ) . '</div></div>'
+				. '<div><p class="mis-est__lbl">' . esc_html( $t['occ_season'] ) . '</p><div class="mis-est__chart">' . mis_est_grafico_ocupacion( $monthly, $t ) . '</div></div></div>';
 		}
 		$body .= '<p class="mis-est__fine">' . esc_html( $t['gross'] ) . '</p>'
 			. '<p class="mis-est__powered">' . esc_html( sprintf( $t['powered'], $fecha ) ) . '</p>'
