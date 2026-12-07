@@ -707,8 +707,8 @@ final class Maros_Booking {
 		$html .= '<div class="mis-req__field"><label for="mis-req-message">' . esc_html( self::t( $es, 'Anything we should know? (optional)', '¿Algo que debamos saber? (opcional)' ) ) . '</label><textarea id="mis-req-message" name="message" rows="3" maxlength="1000"></textarea></div>';
 		$html .= '<div class="mis-req__next"><p>' . esc_html( self::t( $es, 'What happens now', 'Qué pasa ahora' ) ) . '</p><ol>'
 			. '<li>' . esc_html( self::t( $es, 'Nothing is charged when you send the request.', 'Al enviar la solicitud no se cobra nada.' ) ) . '</li>'
-			. '<li>' . esc_html( self::t( $es, 'We confirm within 24 hours. Meanwhile, the dates are held for you.', 'Te confirmamos en 24 horas. Mientras, las fechas quedan apartadas para ti.' ) ) . '</li>'
-			. '<li>' . esc_html( self::t( $es, 'You pay with a secure link we send you.', 'Pagas con un enlace seguro que te enviamos.' ) ) . '</li>'
+			. '<li>' . esc_html( self::t( $es, 'We email you a link to confirm your request, and we reply within 24 hours of your confirmation.', 'Te enviamos un email para que confirmes tu solicitud, y te respondemos en 24 horas desde que la confirmes.' ) ) . '</li>'
+			. '<li>' . esc_html( self::t( $es, 'If we accept it, you pay with a secure link. The dates are yours once you pay.', 'Si la aceptamos, pagas con un enlace seguro. Las fechas son tuyas al pagar.' ) ) . '</li>'
 			. '</ol></div>';
 		$html .= '<div class="mis-req__field mis-req__check" data-field="terms"><label><input type="checkbox" name="terms" value="1" required aria-describedby="mis-req-terms-error"><span>' . $accept . '</span></label><p class="mis-req__error" id="mis-req-terms-error" hidden></p></div>';
 		$html .= '<div class="mis-req__field mis-req__check"><label><input type="checkbox" name="marketing" value="1"><span>' . esc_html( self::t( $es, 'I’d like to receive news and offers from Marbella in Style by email (optional).', 'Quiero recibir novedades y ofertas de Marbella in Style por email (opcional).' ) ) . '</span></label></div>';

@@ -53,7 +53,11 @@ add_action(
 <div class="wp-site-blocks">
 		<?php
 		if ( function_exists( 'block_template_part' ) ) {
+			// Las partes del tema llevan shortcodes ([mis_logo], [mis_menu]…): fuera de la plantilla de
+			// bloques nadie los procesa, así que se procesan aquí.
+			ob_start();
 			block_template_part( 'header' );
+			echo do_shortcode( (string) ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		?>
 <main id="main" class="mis-confirm" style="max-width:40rem;margin:0 auto;padding:var(--wp--preset--spacing--x-large,4rem) var(--wp--preset--spacing--medium,1.5rem)">
@@ -74,7 +78,11 @@ add_action(
 </main>
 		<?php
 		if ( function_exists( 'block_template_part' ) ) {
+			// Las partes del tema llevan shortcodes ([mis_logo], [mis_menu]…): fuera de la plantilla de
+			// bloques nadie los procesa, así que se procesan aquí.
+			ob_start();
 			block_template_part( 'footer' );
+			echo do_shortcode( (string) ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		?>
 </div>
@@ -83,7 +91,7 @@ add_action(
 	var status = document.querySelector( '[data-confirm-status]' ), box = document.querySelector( '[data-confirm-summary]' ), button = document.querySelector( '[data-confirm-button]' );
 	function say( text ) { status.textContent = text; }
 	function send( preview ) {
-		return fetch( c.url, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify( { token: c.token, preview: preview, lang: c.lang } ) } )
+		return fetch( c.url, { method: 'POST', credentials: 'same-origin', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify( { token: c.token, preview: preview, lang: c.lang } ) } )
 			.then( function ( r ) { return r.json().then( function ( b ) { return { status: r.status, body: b }; } ); } );
 	}
 	function fail( r ) { say( r && r.body && r.body.message ? r.body.message : c.text.error ); box.hidden = true; }
