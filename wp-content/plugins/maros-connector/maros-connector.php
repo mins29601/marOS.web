@@ -106,6 +106,7 @@ function maros_property_fields(): array {
 		'maros_pets_fee_freq'       => 'string', // PerStay | PerDay.
 		'maros_events'              => 'string', // yes | no | '' (se admiten eventos).
 		'maros_license'             => 'string', // Número de registro turístico (VFT/…).
+		'maros_cancellation'        => 'string', // JSON {en, es}: texto de la política de cancelación (marOS spec 075).
 	);
 }
 

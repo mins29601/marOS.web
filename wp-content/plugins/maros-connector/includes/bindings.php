@@ -210,6 +210,11 @@ function maros_property_binding_value( array $args, $block_instance ) {
 		case 'license':
 			$license = (string) $m( 'maros_license' );
 			return $license ? esc_html( sprintf( $es ? 'Registro turístico: %s' : 'Tourist licence: %s', $license ) ) : '';
+		case 'cancellation':
+			// marOS spec 075: la política que el equipo eligió en Datos generales; sin ella, nada.
+			$policy = json_decode( (string) $m( 'maros_cancellation' ), true );
+			$text   = is_array( $policy ) ? (string) ( $policy[ $es ? 'es' : 'en' ] ?? '' ) : '';
+			return '' !== $text ? '<strong>' . esc_html( $es ? 'Política de cancelación' : 'Cancellation policy' ) . ':</strong> ' . nl2br( esc_html( $text ) ) : '';
 		case 'features':
 			// Tarjeta del listado: las tres key features principales, en breve (Julio, 18-11-2026).
 			$keys = function_exists( 'maros_key_features' ) ? array_slice( maros_key_features( $post_id, $es ), 0, 3 ) : array();
