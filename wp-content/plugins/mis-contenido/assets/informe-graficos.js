@@ -68,7 +68,7 @@
 		return JSON.parse( JSON.stringify( o ) );
 	};
 
-	// Nivel elegido en el selector del informe (Conservador, Habitual…): el gráfico de ingresos
+	// Nivel elegido en el selector del informe (Bajo, En la media…): el gráfico de ingresos
 	// enseña solo ese nivel y cambia con él.
 	var radio = document.querySelector( 'input[name="mis-nivel"]:checked' );
 	var nivel = radio ? radio.value : 'p50';
