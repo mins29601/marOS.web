@@ -7,16 +7,13 @@
 #   gratuito de wpscan.com; sin él, este paso se salta).
 # Entra por Cloudflare Access con el mismo token de servicio que el smoke del despliegue.
 # Falla (y GitHub avisa por email) si hay algo de riesgo alto o crítico. Informes en los artefactos del run.
+# Documentación, comprobaciones y hallazgos: docs/seguridad.md de mins29601/marOS.
 name: Seguridad pruebas
 
 on:
   schedule:
     - cron: "0 4 * * 1" # lunes, 05:00 en Madrid (06:00 en verano)
   workflow_dispatch:
-  # Provisional, para la primera ejecución desde la rama de la PR; se quita antes de fusionar.
-  push:
-    branches: [claude/project-thread-tiphgb]
-    paths: [.github/workflows/seguridad.yml]
 
 permissions:
   contents: read
