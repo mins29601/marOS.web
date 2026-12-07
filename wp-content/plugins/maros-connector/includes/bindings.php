@@ -209,7 +209,7 @@ function maros_property_binding_value( array $args, $block_instance ) {
 			return esc_html( 'yes' === $events ? ( $es ? 'Se admiten eventos, consúltanos' : 'Events allowed on request' ) : ( $es ? 'No se admiten fiestas ni eventos' : 'No parties or events' ) );
 		case 'license':
 			$license = (string) $m( 'maros_license' );
-			return $license ? esc_html( sprintf( $es ? 'Registro turístico: %s' : 'Tourist licence: %s', $license ) ) : '';
+			return $license ? esc_html( sprintf( $es ? 'Registro de Turismo de Andalucía: %s' : 'Andalusia tourist registration: %s', $license ) ) : '';
 		case 'cancellation':
 			// marOS spec 075: la política que el equipo eligió en Datos generales; sin ella, nada.
 			$policy = json_decode( (string) $m( 'maros_cancellation' ), true );
