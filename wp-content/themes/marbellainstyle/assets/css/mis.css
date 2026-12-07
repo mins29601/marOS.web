@@ -374,6 +374,13 @@ body:has(.mis-overlay[open]) { overflow: hidden; }
 /* Sin nada dentro (p. ej. una casa sin vídeos): el grupo solo trae saltos de línea */
 .mis-ficha-sec:not(:has(*)) { display: none; }
 .mis-ficha-sec h2 { margin-top: 0; }
+/* Precio por semana (decisión D1, 7-12-2026) */
+.mis-week-prices__table { width: 100%; max-width: 32rem; border-collapse: collapse; font-size: var(--wp--preset--font-size--small); }
+.mis-week-prices__table th, .mis-week-prices__table td { padding: 0.5rem 0; border-bottom: 1px solid var(--mis-line); text-align: left; font-weight: 400; }
+.mis-week-prices__table thead th { color: var(--wp--preset--color--secondary); font-family: var(--mis-label-font); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.mis-week-prices__table td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mis-week-prices__table thead th:last-child { text-align: right; }
+.mis-week-prices__note { margin-top: 1rem; max-width: 40rem; font-size: var(--wp--preset--font-size--small); color: var(--wp--preset--color--secondary); }
 /* Key features */
 .mis-keys h2 { margin: 0 0 1.25rem; }
 .mis-keys__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.375rem; }

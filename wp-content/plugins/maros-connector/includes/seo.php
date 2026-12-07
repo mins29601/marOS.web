@@ -347,14 +347,20 @@ add_action(
  * ---------------------------------------------------------------------------------------------- */
 
 /**
- * Pieza VacationRental para el grafo de Yoast. Sin coordenadas exactas: la dirección se da tras la
- * reserva, así que solo zona y municipio.
+ * Pieza VacationRental para el grafo de Yoast, con lo que pide Google para alquiler vacacional
+ * (informe «Ficha de propiedad: buscadores, agentes IA y reserva por agente», 7-12-2026, punto 2):
+ * identificador estable entre idiomas, las fotos de la galería, camas, opiniones y la oferta por
+ * semana de cada mes. Sin coordenadas ni calle: la dirección se da tras la reserva (decisión D2), así
+ * que solo zona y municipio.
  */
 function maros_seo_schema_piece( int $post_id ): array {
 	$es    = maros_is_es( $post_id );
 	$url   = get_permalink( $post_id );
 	$m     = static fn( string $k ) => get_post_meta( $post_id, $k, true );
 	$terms = get_the_terms( $post_id, 'equipamiento' );
+	$zone  = maros_zone_term( $post_id );
+	$town  = maros_town( $post_id ) ?: 'Marbella';
+	$link  = $zone ? get_term_link( $zone ) : '';
 	$piece = array(
 		'@type'       => 'VacationRental',
 		'@id'         => $url . '#rental',
@@ -363,14 +369,12 @@ function maros_seo_schema_piece( int $post_id ): array {
 		'description' => (string) ( get_post_meta( $post_id, '_yoast_wpseo_metadesc', true ) ?: get_the_excerpt( $post_id ) ),
 		'inLanguage'  => $es ? 'es' : 'en',
 		'mainEntityOfPage' => array( '@id' => $url ),
-		'address'     => array_filter(
-			array(
-				'@type'           => 'PostalAddress',
-				'addressLocality' => maros_town( $post_id ) ?: 'Marbella',
-				'addressRegion'   => 'Málaga',
-				'addressCountry'  => 'ES',
-				'streetAddress'   => maros_seo_zone( $post_id ),
-			)
+		'brand'       => array( '@id' => trailingslashit( home_url() ) . '#organization' ),
+		'address'     => array(
+			'@type'           => 'PostalAddress',
+			'addressLocality' => $town,
+			'addressRegion'   => 'Málaga',
+			'addressCountry'  => 'ES',
 		),
 		'containsPlace' => array_filter(
 			array(
@@ -379,10 +383,25 @@ function maros_seo_schema_piece( int $post_id ): array {
 				'numberOfBedrooms'   => (int) $m( 'maros_bedrooms' ) ?: null,
 				'numberOfBathroomsTotal' => (int) $m( 'maros_bathrooms' ) ?: null,
 				'occupancy'          => (int) $m( 'maros_max_guests' ) ? array( '@type' => 'QuantitativeValue', 'value' => (int) $m( 'maros_max_guests' ) ) : null,
+				'bed'                => maros_seo_beds( $post_id ) ?: null,
 				'amenityFeature'     => $terms && ! is_wp_error( $terms ) ? array_map( static fn( $t ) => array( '@type' => 'LocationFeatureSpecification', 'name' => $t->name, 'value' => true ), array_values( $terms ) ) : null,
 			)
 		),
 	);
+	// El mismo id en inglés y en español, como pide Google: el de marOS.
+	if ( '' !== (string) $m( 'maros_id' ) ) {
+		$piece['identifier'] = (string) $m( 'maros_id' );
+	}
+	// La zona como lugar, con su guía; nunca en streetAddress (no es una calle).
+	if ( $zone ) {
+		$piece['containedInPlace'] = array_filter(
+			array(
+				'@type' => 'Place',
+				'name'  => $zone->name . ( maros_same_place( $town, $zone->name ) ? '' : ', ' . $town ),
+				'url'   => is_wp_error( $link ) ? null : $link,
+			)
+		);
+	}
 	// El nombre comercial, que la ficha enseña de subtítulo (Julio 19-11-2026).
 	if ( '' !== trim( (string) $m( 'maros_subtitle' ) ) ) {
 		$piece['alternateName'] = trim( (string) $m( 'maros_subtitle' ) );
@@ -393,15 +412,32 @@ function maros_seo_schema_piece( int $post_id ): array {
 	if ( '' !== (string) $m( 'maros_check_out' ) ) {
 		$piece['checkoutTime'] = (string) $m( 'maros_check_out' );
 	}
-	$thumb = get_the_post_thumbnail_url( $post_id, 'large' );
-	if ( $thumb ) {
-		$piece['image'] = $thumb;
+	$images = maros_seo_images( $post_id );
+	if ( $images ) {
+		$piece['image'] = $images;
+	}
+	$offers = maros_seo_offers( $post_id );
+	if ( $offers ) {
+		$piece['makesOffer'] = $offers;
 	}
 	if ( function_exists( 'glsr_get_reviews' ) ) {
 		$reviews = glsr_get_reviews( array( 'assigned_posts' => $post_id, 'per_page' => 100, 'status' => 'approved' ) );
 		$ratings = array();
+		$items   = array();
 		foreach ( $reviews as $r ) {
 			$ratings[] = (int) $r->rating;
+			// Las cinco últimas, con autor, fecha y nota, como se ven en la ficha.
+			if ( count( $items ) < 5 && '' !== trim( (string) $r->author ) ) {
+				$items[] = array_filter(
+					array(
+						'@type'         => 'Review',
+						'author'        => array( '@type' => 'Person', 'name' => wp_strip_all_tags( (string) $r->author ) ),
+						'datePublished' => $r->date ? gmdate( 'Y-m-d', strtotime( (string) $r->date ) ) : null,
+						'reviewBody'    => wp_strip_all_tags( (string) $r->content ) ?: null,
+						'reviewRating'  => array( '@type' => 'Rating', 'ratingValue' => (int) $r->rating, 'bestRating' => 5 ),
+					)
+				);
+			}
 		}
 		if ( $ratings ) {
 			$piece['aggregateRating'] = array(
@@ -410,17 +446,121 @@ function maros_seo_schema_piece( int $post_id ): array {
 				'reviewCount' => max( count( $ratings ), (int) ( $reviews->total ?? 0 ) ),
 				'bestRating'  => 5,
 			);
+			$piece['review'] = $items;
 		}
 	}
 	return $piece;
 }
 
+/** Fotos para el schema: la principal y las de la galería, sin repetir (Google pide al menos 8). */
+function maros_seo_images( int $post_id ): array {
+	$ids = array_filter( array_map( 'intval', explode( ',', (string) get_post_meta( $post_id, 'maros_gallery', true ) ) ) );
+	array_unshift( $ids, (int) get_post_thumbnail_id( $post_id ) );
+	$urls = array();
+	foreach ( array_unique( array_filter( $ids ) ) as $id ) {
+		$src = wp_get_attachment_image_url( $id, 'large' );
+		if ( $src ) {
+			$urls[] = $src;
+		}
+		if ( count( $urls ) >= 30 ) {
+			break;
+		}
+	}
+	return $urls;
+}
+
+/** Camas de la distribución de dormitorios, sumadas por tipo, en BedDetails. */
+function maros_seo_beds( int $post_id ): array {
+	$rooms  = json_decode( (string) get_post_meta( $post_id, 'maros_sleeping', true ), true );
+	$counts = array();
+	foreach ( is_array( $rooms ) ? $rooms : array() as $room ) {
+		foreach ( is_array( $room['beds'] ?? null ) ? $room['beds'] : array() as $bed ) {
+			$type            = maros_bed_label( array( 'type' => (string) ( $bed['type'] ?? '' ) ), false );
+			$counts[ $type ] = ( $counts[ $type ] ?? 0 ) + max( 1, (int) ( $bed['count'] ?? 1 ) );
+		}
+	}
+	$out = array();
+	foreach ( $counts as $type => $n ) {
+		$out[] = array( '@type' => 'BedDetails', 'typeOfBed' => $type, 'numberOfBeds' => $n );
+	}
+	return $out;
+}
+
+/**
+ * Ofertas por semana y mes (spec 073 de marOS, decisión D1): el rango del total de 7 noches, con
+ * gastos e IVA, válido para las llegadas de ese mes. Lo mismo que enseña la tabla de la ficha.
+ */
+function maros_seo_offers( int $post_id ): array {
+	$out = array();
+	foreach ( maros_weekly_prices( $post_id ) as $row ) {
+		$first = $row['month'] . '-01';
+		$out[] = array(
+			'@type'              => 'Offer',
+			'name'               => sprintf( maros_is_es( $post_id ) ? '7 noches con llegada en %s' : '7 nights arriving in %s', maros_month_name( $row['month'], maros_is_es( $post_id ) ) ),
+			'priceSpecification' => array(
+				'@type'                 => 'PriceSpecification',
+				'minPrice'              => $row['min'],
+				'maxPrice'              => $row['max'],
+				'priceCurrency'         => $row['currency'],
+				'valueAddedTaxIncluded' => true,
+			),
+			'eligibleQuantity'   => array( '@type' => 'QuantitativeValue', 'value' => $row['nights'], 'unitCode' => 'DAY' ),
+			'validFrom'          => $first,
+			'validThrough'       => gmdate( 'Y-m-t', strtotime( $first . ' 12:00:00 UTC' ) ),
+			'url'                => get_permalink( $post_id ) . '#prices',
+		);
+	}
+	return $out;
+}
+
+/**
+ * Migas de pan del grafo iguales a las de la ficha: Todas las casas › Zona › Casa (el municipio no
+ * tiene página, así que no entra).
+ */
+function maros_seo_breadcrumb( int $post_id ): array {
+	$es    = maros_is_es( $post_id );
+	$items = array(
+		array( $es ? 'Todas las casas' : 'All properties', function_exists( 'mis_page_url' ) ? mis_page_url( 'stay' ) : home_url( '/stay/' ) ),
+	);
+	$zone = maros_zone_term( $post_id );
+	$link = $zone ? get_term_link( $zone ) : '';
+	if ( $zone && ! is_wp_error( $link ) ) {
+		$items[] = array( $zone->name, $link );
+	}
+	$items[] = array( maros_seo_name( $post_id ), '' );
+	$list    = array();
+	foreach ( $items as $i => list( $name, $url ) ) {
+		$list[] = array_filter(
+			array(
+				'@type'    => 'ListItem',
+				'position' => $i + 1,
+				'name'     => $name,
+				'item'     => '' !== $url ? $url : null,
+			)
+		);
+	}
+	return $list;
+}
+
 add_filter(
 	'wpseo_schema_graph',
 	static function ( $graph ) {
-		if ( is_singular( 'mis_property' ) && is_array( $graph ) ) {
-			$graph[] = maros_seo_schema_piece( (int) get_queried_object_id() );
+		if ( ! is_singular( 'mis_property' ) || ! is_array( $graph ) ) {
+			return $graph;
 		}
+		$post_id = (int) get_queried_object_id();
+		$crumbs  = maros_seo_breadcrumb( $post_id );
+		$found   = false;
+		foreach ( $graph as $i => $piece ) {
+			if ( is_array( $piece ) && 'BreadcrumbList' === ( $piece['@type'] ?? '' ) ) {
+				$graph[ $i ]['itemListElement'] = $crumbs;
+				$found                          = true;
+			}
+		}
+		if ( ! $found ) {
+			$graph[] = array( '@type' => 'BreadcrumbList', '@id' => get_permalink( $post_id ) . '#breadcrumb', 'itemListElement' => $crumbs );
+		}
+		$graph[] = maros_seo_schema_piece( $post_id );
 		return $graph;
 	}
 );
@@ -438,3 +578,29 @@ add_filter(
 	}
 );
 add_filter( 'wpseo_sitemap_exclude_taxonomy', static fn( $exclude, $taxonomy ) => $exclude || in_array( $taxonomy, MAROS_SEO_NOINDEX_TAXONOMIES, true ), 10, 2 );
+
+/* ------------------------------------------------------------------------------------------------
+ * robots.txt (informe del 7-12-2026, punto 1).
+ * ---------------------------------------------------------------------------------------------- */
+
+/**
+ * La web deja entrar a buscadores y asistentes de IA, también a los de entrenamiento (decisión D3):
+ * el «User-agent: *» de WordPress ya lo permite y aquí no se bloquea ninguno. Se añade el sitemap si
+ * Yoast no lo ha puesto. Fuera de producción, mis-entorno cierra el archivo entero (va después).
+ * Ojo: Cloudflare puede añadir bloqueos en el borde («AI Crawl Control › Managed robots.txt»).
+ */
+add_filter(
+	'robots_txt',
+	static function ( $output, $public ) {
+		if ( ! $public ) {
+			return $output;
+		}
+		$output = (string) $output;
+		if ( false === stripos( $output, 'Sitemap:' ) ) {
+			$output = rtrim( $output ) . "\n\nSitemap: " . home_url( '/sitemap_index.xml' ) . "\n";
+		}
+		return $output;
+	},
+	20,
+	2
+);

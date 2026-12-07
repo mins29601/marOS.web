@@ -269,7 +269,11 @@ class Maros_Sync {
 			return $saved;
 		}
 		$etag = (string) ( $data['etag'] ?? $data['_etag'] ?? '' );
+		// Precio por semana en cada mes (spec 073 de marOS): se guarda aunque venga vacío, para no
+		// dejar precios viejos de una casa que ya no tiene tarifas.
+		$weekly = wp_json_encode( function_exists( 'maros_weekly_prices_clean' ) ? maros_weekly_prices_clean( $data['weekly_prices'] ?? array() ) : array() );
 		foreach ( self::all_posts( $maros_id ) as $post_id ) {
+			update_post_meta( $post_id, 'maros_weekly_prices', wp_slash( $weekly ) );
 			update_post_meta( $post_id, 'maros_calendar_etag', $etag );
 			update_post_meta( $post_id, 'maros_calendar_synced_at', gmdate( 'c' ) );
 		}

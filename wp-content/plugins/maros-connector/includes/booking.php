@@ -63,13 +63,17 @@ final class Maros_Booking {
 				'callback'            => array( __CLASS__, 'rest_quote' ),
 				// Público: lo pide la ficha a cualquier visitante. Límite por visitante en rest_quote().
 				'permission_callback' => '__return_true',
+				// Las descripciones salen en /wp-json/maros/v1: así un agente sabe cómo pedir el precio
+				// (informe del 7-12-2026, punto 5).
+				'description'         => 'Total price and breakdown of a stay in one of our homes, for given dates and guests. Read-only: it books nothing.',
 				'args'                => array(
-					'post'      => array( 'required' => true, 'type' => 'integer', 'minimum' => 1 ),
-					'arrival'   => array( 'required' => true, 'type' => 'string', 'pattern' => '^\d{4}-\d{2}-\d{2}$' ),
-					'departure' => array( 'required' => true, 'type' => 'string', 'pattern' => '^\d{4}-\d{2}-\d{2}$' ),
-					'adults'    => array( 'required' => true, 'type' => 'integer', 'minimum' => 1, 'maximum' => 40 ),
-					'children'  => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => 40, 'default' => 0 ),
-					'infants'   => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => 20, 'default' => 0 ),
+					'property'  => array( 'type' => 'string', 'description' => 'The home: the URL of its page (https://marbellainstyle.com/stay/…) or its slug. Use this or «post».' ),
+					'post'      => array( 'type' => 'integer', 'minimum' => 1, 'description' => 'WordPress id of the home, as an alternative to «property».' ),
+					'arrival'   => array( 'required' => true, 'type' => 'string', 'pattern' => '^\d{4}-\d{2}-\d{2}$', 'description' => 'Check-in date, YYYY-MM-DD.' ),
+					'departure' => array( 'required' => true, 'type' => 'string', 'pattern' => '^\d{4}-\d{2}-\d{2}$', 'description' => 'Check-out date, YYYY-MM-DD. At most 90 nights after check-in.' ),
+					'adults'    => array( 'required' => true, 'type' => 'integer', 'minimum' => 1, 'maximum' => 40, 'description' => 'Guests aged 13 or over.' ),
+					'children'  => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => 40, 'default' => 0, 'description' => 'Guests aged 2 to 12.' ),
+					'infants'   => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => 20, 'default' => 0, 'description' => 'Guests under 2. They do not count towards the maximum.' ),
 				),
 			)
 		);
@@ -88,7 +92,7 @@ final class Maros_Booking {
 	/* ------------------------------------------------------------------ Proxy del presupuesto */
 
 	public static function rest_quote( WP_REST_Request $r ): WP_REST_Response {
-		$post_id = (int) $r['post'];
+		$post_id = (int) $r['post'] ?: self::property_from( (string) $r['property'] );
 		$post    = get_post( $post_id );
 		$maros   = $post && 'mis_property' === $post->post_type && 'publish' === $post->post_status ? (string) get_post_meta( $post_id, 'maros_id', true ) : '';
 		$es      = maros_is_es( $post_id );
@@ -124,6 +128,40 @@ final class Maros_Booking {
 			);
 		}
 		return self::reply( self::present( $quote, $post_id, $es, $guests ) );
+	}
+
+	/**
+	 * Id de la propiedad a partir de la URL de su ficha o de su slug, en cualquier idioma. 0 si no es
+	 * una propiedad.
+	 */
+	public static function property_from( string $ref ): int {
+		$ref = trim( $ref );
+		if ( '' === $ref ) {
+			return 0;
+		}
+		if ( preg_match( '#^https?://#i', $ref ) ) {
+			$id = url_to_postid( strtok( $ref, '?#' ) );
+			if ( ! $id ) {
+				$ref = basename( (string) wp_parse_url( $ref, PHP_URL_PATH ) );
+			}
+		} else {
+			$id = 0;
+		}
+		if ( ! $id ) {
+			$found = get_posts(
+				array(
+					'post_type'      => 'mis_property',
+					'name'           => sanitize_title( $ref ),
+					'post_status'    => 'publish',
+					'posts_per_page' => 1,
+					'fields'         => 'ids',
+					'lang'           => '',
+					'no_found_rows'  => true,
+				)
+			);
+			$id = (int) ( $found[0] ?? 0 );
+		}
+		return $id && 'mis_property' === get_post_type( $id ) ? (int) $id : 0;
 	}
 
 	/* ------------------------------------------------------------------ Solicitud de reserva (C4, C5) */
@@ -458,6 +496,7 @@ final class Maros_Booking {
 		$params = class_exists( 'Maros_Search' ) ? Maros_Search::params() : array();
 		$photo  = get_the_post_thumbnail_url( $post_id, 'medium' );
 		$name   = get_the_title( $post_id );
+		$guests = self::url_guests( $params, $max > 0 ? $max : 30 );
 		$config = array(
 			'post'     => $post_id,
 			'lang'     => $es ? 'es' : 'en',
@@ -466,7 +505,9 @@ final class Maros_Booking {
 			'max'      => $max > 0 ? $max : 30,
 			'arrival'  => (string) ( $params['checkin'] ?? '' ),
 			'departure' => (string) ( $params['checkout'] ?? '' ),
-			'adults'   => max( 1, min( $max > 0 ? $max : 30, (int) ( $params['guests'] ?? 0 ) ?: 2 ) ),
+			'adults'   => $guests['adults'],
+			'children' => $guests['children'],
+			'infants'  => $guests['infants'],
 			'calendar' => self::calendar( $post_id ),
 			'i18n'     => self::strings( $es ),
 		);
@@ -785,6 +826,24 @@ final class Maros_Booking {
 		$avg   = number_format( array_sum( $stars ) / count( $stars ), 2, $es ? ',' : '.', '' );
 		$total = max( count( $stars ), (int) ( $reviews->total ?? 0 ) );
 		return '<a class="mis-resv__rating" href="#reviews">★ ' . esc_html( $avg ) . ' <span>(' . (int) $total . ')</span></a>';
+	}
+
+	/**
+	 * Huéspedes de la URL de la ficha, para que un enlace (o un agente) llegue con todo puesto:
+	 * ?checkin=AAAA-MM-DD&checkout=AAAA-MM-DD&adults=4&children=2&infants=1. «guests», el del
+	 * buscador, cuenta como adultos si no viene «adults» (informe del 7-12-2026, punto 4).
+	 *
+	 * @return array{adults:int, children:int, infants:int}
+	 */
+	private static function url_guests( array $params, int $max ): array {
+		// phpcs:disable WordPress.Security.NonceVerification
+		$int      = static fn( string $k ): int => isset( $_GET[ $k ] ) && is_scalar( $_GET[ $k ] ) ? absint( $_GET[ $k ] ) : 0;
+		$adults   = $int( 'adults' ) ?: (int) ( $params['guests'] ?? 0 ) ?: 2;
+		$adults   = max( 1, min( $max, $adults ) );
+		$children = max( 0, min( $max - $adults, $int( 'children' ) ) );
+		$infants  = min( 5, $int( 'infants' ) );
+		// phpcs:enable
+		return array( 'adults' => $adults, 'children' => $children, 'infants' => $infants );
 	}
 
 	/** Motor de Lodgify (`stay.`) con fechas y huéspedes, como «Check availability» (D15). */

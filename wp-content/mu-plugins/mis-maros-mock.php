@@ -305,7 +305,50 @@ function mis_maros_mock_calendar( string $id ): array {
 		'to'          => $days[ count( $days ) - 1 ]['date'],
 		'etag'        => '"mock-cal-' . $id . '-1"',
 		'days'        => $days,
+		'weekly_prices' => mis_maros_mock_weekly( $id, $days, $tpl['currency'] ?? 'EUR' ),
 	);
+}
+
+/**
+ * Precio por semana en cada mes, como la spec 073 de marOS: total de 7 noches (tramo que cubre 7
+ * noches, gastos fijos de la ficha e IVA incluido) para todas las llegadas del mes, sin mirar la
+ * disponibilidad, con la capacidad máxima.
+ */
+function mis_maros_mock_weekly( string $id, array $days, string $currency ): array {
+	$property = mis_maros_mock_read( 'v1/properties/' . $id . '.json' ) ?? array();
+	$guests   = (int) ( $property['max_guests'] ?? 0 );
+	$months   = array();
+	for ( $i = 0; $i + 7 <= count( $days ); $i++ ) {
+		$rent = 0.0;
+		for ( $n = 0; $n < 7; $n++ ) {
+			$band = null;
+			foreach ( $days[ $i + $n ]['rates'] as $rate ) {
+				if ( $rate['min_stay'] <= 7 && ( null === $rate['max_stay'] || 7 <= $rate['max_stay'] ) ) {
+					$band = $rate;
+					break;
+				}
+			}
+			if ( ! $band ) {
+				continue 2;
+			}
+			$rent += (float) $band['price'];
+		}
+		$total = $rent;
+		foreach ( (array) ( $property['fees'] ?? array() ) as $fee ) {
+			if ( 'Fixed' !== ( $fee['rate_type'] ?? 'Fixed' ) || ! isset( $fee['amount'] ) ) {
+				continue;
+			}
+			$total += (float) $fee['amount'] * ( array( 'PerStay' => 1, 'PerNight' => 7, 'PerPerson' => $guests )[ $fee['frequency'] ?? 'PerStay' ] ?? 1 );
+		}
+		$month = substr( $days[ $i ]['date'], 0, 7 );
+		if ( ! isset( $months[ $month ] ) ) {
+			$months[ $month ] = array( 'month' => $month, 'nights' => 7, 'guests' => $guests, 'min' => $total, 'max' => $total, 'currency' => $currency, 'exact' => true );
+		} else {
+			$months[ $month ]['min'] = min( $months[ $month ]['min'], $total );
+			$months[ $month ]['max'] = max( $months[ $month ]['max'], $total );
+		}
+	}
+	return array_values( $months );
 }
 
 /**

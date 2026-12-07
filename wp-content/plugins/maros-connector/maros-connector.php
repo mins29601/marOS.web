@@ -34,6 +34,7 @@ require_once __DIR__ . '/includes/videos.php';
 require_once __DIR__ . '/includes/ficha.php';
 require_once __DIR__ . '/includes/brochure.php';
 require_once __DIR__ . '/includes/booking.php';
+require_once __DIR__ . '/includes/prices.php';
 require_once __DIR__ . '/includes/excerpt.php';
 require_once __DIR__ . '/includes/seo.php';
 require_once __DIR__ . '/includes/class-maros-reviews.php';
