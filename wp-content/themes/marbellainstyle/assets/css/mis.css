@@ -1613,6 +1613,10 @@ main.mis-tour-ficha { margin-block-start: 0; }
 .mis-est__k { display: block; font-size: 0.75rem; line-height: 1.35; color: var(--wp--preset--color--secondary); }
 .mis-est__chart { margin: 0.5rem 0 1rem; overflow-x: auto; scrollbar-width: none; }
 .mis-est__chart svg { display: block; width: 100%; min-width: 520px; height: auto; font-family: var(--wp--preset--font-family--primary); }
+.mis-est__chart--js { overflow: visible; }
+.mis-est__chart--js > svg { display: none; }
+.mis-est__canvas { position: relative; height: 260px; }
+.mis-est__hint { margin: 0.4rem 0 0 !important; font-size: 0.75rem; color: var(--wp--preset--color--secondary); }
 .mis-est__fine, .mis-est__powered { font-size: 0.75rem; line-height: 1.5; color: var(--wp--preset--color--secondary); }
 .mis-est__powered { margin-top: 0.4rem !important; font-weight: 500; }
 .mis-own-sect--note { padding: 1.5rem 0 0; border-top: 0; }

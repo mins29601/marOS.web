@@ -380,6 +380,59 @@ function mis_est_grafico_ocupacion( array $monthly, array $t ): string {
 	return $s . '</svg>';
 }
 
+/**
+ * Datos de los gráficos interactivos (assets/informe-graficos.js, con Chart.js): los mismos 12 meses
+ * que los SVG, que se quedan como respaldo sin JavaScript.
+ */
+function mis_est_datos_graficos( array $monthly, array $t, bool $es ): array {
+	$col = static function ( string $grupo, string $clave ) use ( $monthly ): array {
+		return array_map( static fn( $m ) => mis_est_mes( (array) $m, $grupo, $clave ), $monthly );
+	};
+	$pct = array();
+	foreach ( array( 'p25', 'p50', 'p75', 'p90' ) as $k ) {
+		$pct[ $k ] = sprintf( $t['pct'], (int) substr( $k, 1 ) );
+	}
+	return array(
+		'locale'    => $es ? 'es-ES' : 'en-GB',
+		'months'    => $t['months'],
+		'monthsL'   => array_map( 'ucfirst', $t['monthsL'] ),
+		'revenue'   => array(
+			'p25' => $col( 'revenue', 'p25' ),
+			'p50' => $col( 'revenue', 'p50' ),
+			'p75' => $col( 'revenue', 'p75' ),
+			'p90' => $col( 'revenue', 'p90' ),
+		),
+		'occupancy' => array(
+			'avg' => $col( 'occupancy', 'avg' ),
+			'p25' => $col( 'occupancy', 'p25' ),
+			'p75' => $col( 'occupancy', 'p75' ),
+		),
+		'labels'    => $pct + array(
+			'avg'   => $t['occ_avg'],
+			'range' => $t['occ_range'],
+			'hint'  => $es ? 'Toca un percentil de la leyenda para ocultarlo o mostrarlo.' : 'Tap a percentile in the legend to hide or show it.',
+		),
+	);
+}
+
+/** Chart.js (copia local, MIT) y los gráficos interactivos, solo en un informe con cifras. */
+add_action(
+	'wp_enqueue_scripts',
+	static function () {
+		if ( '' === mis_est_token() ) {
+			return;
+		}
+		$inf = mis_est_informe();
+		if ( is_wp_error( $inf ) || 'ok' !== ( $inf['status'] ?? '' ) ) {
+			return;
+		}
+		$base = plugins_url( 'assets/', dirname( __DIR__ ) . '/mis-contenido.php' );
+		$dir  = dirname( __DIR__ ) . '/assets/';
+		wp_enqueue_script( 'chartjs', $base . 'chartjs/chart.umd.js', array(), '4.4.7', array( 'in_footer' => true, 'strategy' => 'defer' ) );
+		wp_enqueue_script( 'mis-informe-graficos', $base . 'informe-graficos.js', array( 'chartjs' ), (string) filemtime( $dir . 'informe-graficos.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+	}
+);
+
 /** Tarjeta de la portada: cabecera + cuerpo, como la del formulario. */
 function mis_est_tarjeta( string $eb, string $h2, string $lead, string $body, string $id = '' ): string {
 	return sprintf(
@@ -447,8 +500,9 @@ function mis_est_informe_html(): string {
 			. '</div>';
 		$monthly = array_values( array_filter( (array) ( $inf['monthly'] ?? array() ), 'is_array' ) );
 		if ( 12 === count( $monthly ) ) {
-			$body .= '<div class="mis-est__charts"><div><p class="mis-est__lbl">' . esc_html( $t['season'] ) . '</p><div class="mis-est__chart">' . mis_est_grafico( $monthly, $t, $es ) . '</div></div>'
-				. '<div><p class="mis-est__lbl">' . esc_html( $t['occ_season'] ) . '</p><div class="mis-est__chart">' . mis_est_grafico_ocupacion( $monthly, $t ) . '</div></div></div>';
+			$body .= '<div class="mis-est__charts"><div><p class="mis-est__lbl">' . esc_html( $t['season'] ) . '</p><div class="mis-est__chart" data-mis-chart="revenue">' . mis_est_grafico( $monthly, $t, $es ) . '</div></div>'
+				. '<div><p class="mis-est__lbl">' . esc_html( $t['occ_season'] ) . '</p><div class="mis-est__chart" data-mis-chart="occupancy">' . mis_est_grafico_ocupacion( $monthly, $t ) . '</div></div></div>'
+				. '<script type="application/json" id="mis-est-datos">' . str_replace( '</', '<\\/', (string) wp_json_encode( mis_est_datos_graficos( $monthly, $t, $es ), JSON_UNESCAPED_UNICODE ) ) . '</script>';
 		}
 		$body .= '<p class="mis-est__fine">' . esc_html( $t['gross'] ) . '</p>'
 			. '<p class="mis-est__powered">' . esc_html( sprintf( $t['powered'], $fecha ) ) . '</p>'
