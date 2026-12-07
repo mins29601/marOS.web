@@ -103,7 +103,7 @@ function maros_gallery_sections( int $post_id, bool $es ): array {
 	if ( $rest ) {
 		// «La villa» solo en las propiedades; en experiencias y servicios, sin título.
 		$villa = 'mis_property' === get_post_type( $post_id ) ? ( $es ? 'La villa' : 'The villa' ) : '';
-		array_unshift( $sections, array( 'title' => $villa, 'line' => '', 'photos' => $rest ) );
+		array_unshift( $sections, array( 'title' => $villa, 'line' => '', 'photos' => $rest, 'rest' => true ) );
 	}
 	return $sections;
 }
@@ -124,16 +124,27 @@ add_shortcode(
 		$hero    = array_values( array_unique( array_merge( array_intersect( $lodgify, $order ), $order ) ) );
 		$id    = 'mis-tour-' . $post_id;
 		$icon  = static fn( string $d, int $s = 18 ) => '<svg width="' . $s . '" height="' . $s . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $d . '</svg>';
-		// Texto alternativo «Villa Concha · Bedroom 1», con la estancia de marOS.
+		// Texto alternativo «Villa Concha · Bedroom 1», con la estancia de marOS. Las fotos sin estancia
+		// (sección «La villa» o sin título) no usan el pie de Lodgify, que suele ser el nombre del archivo, ni
+		// repiten el mismo texto: «Villa Concha · Nueva Andalucía · foto 12» (Julio, 7-12-2026).
 		$room = array();
 		foreach ( $sections as $s ) {
+			if ( ! empty( $s['rest'] ) ) {
+				continue;
+			}
 			foreach ( $s['photos'] as $p ) {
 				$room[ (int) $p ] ??= (string) $s['title'];
 			}
 		}
-		// Va primero la estancia: el alt guardado es el pie de foto de Lodgify, que suele ser el nombre
-		// del archivo («Villa concha brisas 25»).
-		$alt   = static fn( int $att ) => isset( $room[ $att ] ) && '' !== $room[ $att ] ? $name . ' · ' . $room[ $att ] : ( trim( (string) get_post_meta( $att, '_wp_attachment_image_alt', true ) ) ?: $name );
+		$place = 'mis_property' === get_post_type( $post_id ) && function_exists( 'maros_area_name' ) ? maros_area_name( $post_id ) : '';
+		$alt   = static function ( int $att ) use ( $room, $name, $place, $es, $hero ): string {
+			if ( isset( $room[ $att ] ) && '' !== $room[ $att ] ) {
+				return $name . ' · ' . $room[ $att ];
+			}
+			$n = array_search( $att, array_map( "intval", $hero ), true );
+			$parts = array_filter( array( $name, $place, false === $n ? '' : sprintf( $es ? 'foto %d' : 'photo %d', $n + 1 ) ) );
+			return implode( ' · ', $parts );
+		};
 
 		// Carrusel a sangre (formato Le Collectionist, Julio 17-11-2026): todas las fotos en el orden
 		// de Lodgify, flechas, deslizar y «1/N», que abre la galería por estancias.
