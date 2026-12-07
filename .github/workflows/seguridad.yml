@@ -13,6 +13,10 @@ on:
   schedule:
     - cron: "0 4 * * 1" # lunes, 05:00 en Madrid (06:00 en verano)
   workflow_dispatch:
+  # Provisional, para la primera ejecución desde la rama de la PR; se quita antes de fusionar.
+  push:
+    branches: [claude/project-thread-tiphgb]
+    paths: [.github/workflows/seguridad.yml]
 
 permissions:
   contents: read
