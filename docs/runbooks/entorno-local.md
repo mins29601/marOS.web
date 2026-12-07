@@ -165,3 +165,10 @@ scripts/bajar-pruebas.sh
   `npm run wp -- db import wp-content/mis-scripts/.pruebas/local-<fecha>.sql`.
 
 Nunca se sube nada desde local a pruebas o producción: el código va por Git y PR.
+
+### Asistentes: /llms.txt y schema.org de propietarios
+
+`includes/propietarios-agentes.php` sirve `/llms.txt` (servicio a propietarios, zonas y cómo llega el
+informe por email) y añade un JSON-LD `Service` en /owners/ y /es/propietarios/. La dirección del MCP
+público de propietarios (spec 070 de marOS) solo aparece cuando se define en `wp-config.php`
+`MIS_OWNERS_MCP_URL` = `'https://marbellainstyle.com/mcp/owners'`, una vez que marOS lo sirva.
