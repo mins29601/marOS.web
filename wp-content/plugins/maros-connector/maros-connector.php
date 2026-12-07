@@ -34,6 +34,7 @@ require_once __DIR__ . '/includes/videos.php';
 require_once __DIR__ . '/includes/ficha.php';
 require_once __DIR__ . '/includes/brochure.php';
 require_once __DIR__ . '/includes/booking.php';
+require_once __DIR__ . '/includes/prices.php';
 require_once __DIR__ . '/includes/excerpt.php';
 require_once __DIR__ . '/includes/seo.php';
 require_once __DIR__ . '/includes/class-maros-reviews.php';
@@ -105,6 +106,7 @@ function maros_property_fields(): array {
 		'maros_pets_fee_freq'       => 'string', // PerStay | PerDay.
 		'maros_events'              => 'string', // yes | no | '' (se admiten eventos).
 		'maros_license'             => 'string', // Número de registro turístico (VFT/…).
+		'maros_cancellation'        => 'string', // JSON {en, es}: texto de la política de cancelación (marOS spec 075).
 	);
 }
 

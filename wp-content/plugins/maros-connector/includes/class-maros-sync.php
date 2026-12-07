@@ -269,7 +269,11 @@ class Maros_Sync {
 			return $saved;
 		}
 		$etag = (string) ( $data['etag'] ?? $data['_etag'] ?? '' );
+		// Precio por semana en cada mes (spec 073 de marOS): se guarda aunque venga vacío, para no
+		// dejar precios viejos de una casa que ya no tiene tarifas.
+		$weekly = wp_json_encode( function_exists( 'maros_weekly_prices_clean' ) ? maros_weekly_prices_clean( $data['weekly_prices'] ?? array() ) : array() );
 		foreach ( self::all_posts( $maros_id ) as $post_id ) {
+			update_post_meta( $post_id, 'maros_weekly_prices', wp_slash( $weekly ) );
 			update_post_meta( $post_id, 'maros_calendar_etag', $etag );
 			update_post_meta( $post_id, 'maros_calendar_synced_at', gmdate( 'c' ) );
 		}
@@ -596,7 +600,22 @@ class Maros_Sync {
 			'maros_events'               => self::flag( $d['events_allowed'] ?? null ),
 			// Julio 24-11-2026: la casa la gestiona Marbella in Style (marOS, Datos generales); sin el dato, nada.
 			'maros_managed'              => self::flag( $d['managed_by_us'] ?? null ),
-			'maros_license'              => sanitize_text_field( (string) ( $d['tourist_license'] ?? '' ) ),
+			// marOS spec 075: número de registro y política de cancelación de Datos generales (antes en Lodgify).
+			'maros_license'              => sanitize_text_field( (string) ( $d['registration_number'] ?? $d['tourist_license'] ?? '' ) ),
+			'maros_cancellation'         => wp_slash( wp_json_encode( self::cancellation( $d ) ) ),
+		);
+	}
+
+	/** Política de cancelación de marOS: textos en inglés y español, o vacío si la casa no tiene. */
+	private static function cancellation( array $d ): array {
+		$policy = is_array( $d['cancellation_policy'] ?? null ) ? $d['cancellation_policy'] : array();
+		$text   = is_array( $policy['text'] ?? null ) ? $policy['text'] : array();
+		return array_filter(
+			array(
+				'en' => sanitize_textarea_field( (string) ( $text['en'] ?? '' ) ),
+				'es' => sanitize_textarea_field( (string) ( $text['es'] ?? '' ) ),
+			),
+			'strlen'
 		);
 	}
 

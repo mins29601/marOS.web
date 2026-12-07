@@ -45,8 +45,8 @@
 			arrival: '',
 			departure: '',
 			adults: data.adults || 2,
-			children: 0,
-			infants: 0,
+			children: data.children || 0,
+			infants: data.infants || 0,
 		};
 		var request = 0;
 		var timer = null;

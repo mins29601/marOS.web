@@ -434,6 +434,7 @@ add_shortcode(
 			'bedrooms'  => array( is_array( $rooms ) && $rooms, $es ? 'Dormitorios' : 'Bedrooms' ),
 			'pool'      => array( function_exists( 'maros_pools' ) && maros_pools( $post_id ), $es ? 'Piscina' : 'Pool' ),
 			'amenities' => array( $terms && ! is_wp_error( $terms ), $es ? 'Comodidades' : 'Amenities' ),
+			'prices'    => array( function_exists( 'maros_weekly_prices' ) && maros_weekly_prices( $post_id ), $es ? 'Precios' : 'Prices' ),
 			// Las opiniones solo se pintan si hay: al cargar la página se quita el enlace de toda sección que no esté.
 			// Van antes que la ubicación, como en la página (Julio 23-11-2026).
 			'reviews'   => array( function_exists( 'glsr_get_reviews' ), $es ? 'Opiniones' : 'Reviews' ),
