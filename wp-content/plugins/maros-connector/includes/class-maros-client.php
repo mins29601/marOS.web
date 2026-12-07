@@ -256,7 +256,7 @@ class Maros_Client {
 				'status' => 201,
 				'body'   => array(
 					'reference'  => 'MIS-TEST' . strtoupper( substr( md5( (string) ( $body['request_id'] ?? '' ) ), 0, 2 ) ),
-					'status'     => 'requested',
+					'status'     => 'pending_confirmation',
 					'property_id' => $id,
 					'arrival'    => $body['arrival'] ?? '',
 					'departure'  => $body['departure'] ?? '',
@@ -285,6 +285,52 @@ class Maros_Client {
 		);
 		if ( is_wp_error( $response ) ) {
 			return new WP_Error( 'maros_http', 'marOS no responde a la solicitud de reserva: ' . $response->get_error_message() );
+		}
+		$data = json_decode( wp_remote_retrieve_body( $response ), true );
+		return array( 'status' => (int) wp_remote_retrieve_response_code( $response ), 'body' => is_array( $data ) ? $data : array() );
+	}
+
+	/**
+	 * marOS spec 074: el huésped confirma su solicitud con el token del enlace del email. Con preview solo
+	 * devuelve el resumen. El token nunca se escribe en el registro de la web.
+	 */
+	public static function post_confirm_request( string $token, bool $preview ) {
+		$ok = self::check_config();
+		if ( is_wp_error( $ok ) ) {
+			return $ok;
+		}
+		if ( 'mock' === self::env() ) {
+			// Sin red: un resumen de ejemplo para ver la página en local.
+			return array(
+				'status' => 200,
+				'body'   => array(
+					'reference'     => 'MIS-TEST01',
+					'status'        => $preview ? 'pending_confirmation' : 'requested',
+					'property_name' => 'Villa de prueba',
+					'arrival'       => gmdate( 'Y-m-d', time() + 30 * DAY_IN_SECONDS ),
+					'departure'     => gmdate( 'Y-m-d', time() + 37 * DAY_IN_SECONDS ),
+					'guests'        => array( 'adults' => 4, 'children' => 0, 'infants' => 0 ),
+					'total'         => 7350,
+					'currency'      => 'EUR',
+				),
+			);
+		}
+		$response = wp_remote_post(
+			self::base() . '/v1/booking-requests/confirm',
+			array(
+				'timeout'     => 20,
+				'redirection' => 0,
+				'user-agent'  => 'marOS-Connector/' . MAROS_CONNECTOR_VERSION . '; ' . wp_parse_url( home_url(), PHP_URL_HOST ),
+				'headers'     => array(
+					'Authorization' => 'Bearer ' . MAROS_API_KEY,
+					'Accept'        => 'application/json',
+					'Content-Type'  => 'application/json',
+				),
+				'body'        => wp_json_encode( array( 'token' => $token, 'preview' => $preview ) ),
+			)
+		);
+		if ( is_wp_error( $response ) ) {
+			return new WP_Error( 'maros_http', 'marOS no responde a la confirmación de una solicitud: ' . $response->get_error_message() );
 		}
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 		return array( 'status' => (int) wp_remote_retrieve_response_code( $response ), 'body' => is_array( $data ) ? $data : array() );

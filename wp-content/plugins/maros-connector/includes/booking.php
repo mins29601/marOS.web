@@ -87,6 +87,62 @@ final class Maros_Booking {
 				'permission_callback' => '__return_true',
 			)
 		);
+		// marOS spec 074: la página del enlace del email enseña el resumen y confirma con un botón.
+		register_rest_route(
+			'maros/v1',
+			'/booking-request/confirm',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'rest_confirm' ),
+				// Público: la autenticación es el token del email. Límite por visitante en rest_confirm().
+				'permission_callback' => '__return_true',
+			)
+		);
+	}
+
+	/* ------------------------------------------------------------------ Confirmación por email (spec 074) */
+
+	public static function rest_confirm( WP_REST_Request $r ): WP_REST_Response {
+		$in      = (array) $r->get_json_params();
+		$es      = 'es' === ( $in['lang'] ?? '' );
+		$token   = (string) ( $in['token'] ?? '' );
+		$preview = ! empty( $in['preview'] );
+		$invalid = self::reply( array( 'error' => 'invalid_link', 'message' => self::t( $es, 'This link is not valid or has already been used. If you have any questions, write to us.', 'El enlace no es válido o ya se ha usado. Si tienes dudas, escríbenos.' ) ), 404 );
+		if ( ! self::within_limit( 'c', 20, 10 * MINUTE_IN_SECONDS ) ) {
+			return self::reply( array( 'error' => 'rate_limited', 'message' => self::t( $es, 'Too many attempts. Wait a few minutes and try again.', 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.' ) ), 429 );
+		}
+		if ( ! preg_match( '/^[A-Za-z0-9_-]{43}$/', $token ) ) {
+			return $invalid;
+		}
+		$res = Maros_Client::post_confirm_request( $token, $preview );
+		if ( is_wp_error( $res ) ) {
+			Maros_Log::add( 'error', 'Confirmación de solicitud: marOS no responde.' );
+			return self::reply( array( 'error' => 'unavailable', 'message' => self::t( $es, 'We couldn’t check your link right now. Try again in a moment.', 'Ahora no hemos podido comprobar tu enlace. Vuelve a intentarlo en un momento.' ) ), 502 );
+		}
+		$d = $res['body'];
+		if ( 200 !== $res['status'] || empty( $d['reference'] ) ) {
+			return 404 === $res['status'] ? $invalid : self::reply( array( 'error' => 'unavailable', 'message' => self::t( $es, 'We couldn’t check your link right now. Try again in a moment.', 'Ahora no hemos podido comprobar tu enlace. Vuelve a intentarlo en un momento.' ) ), 502 );
+		}
+		$g      = (array) ( $d['guests'] ?? array() );
+		$people = (int) ( $g['adults'] ?? 0 ) + (int) ( $g['children'] ?? 0 );
+		return self::reply(
+			array(
+				'reference' => (string) $d['reference'],
+				'confirmed' => 'requested' === ( $d['status'] ?? '' ),
+				'property'  => (string) ( $d['property_name'] ?? '' ),
+				'dates'     => self::date_label( (string) ( $d['arrival'] ?? '' ), $es ) . ' – ' . self::date_label( (string) ( $d['departure'] ?? '' ), $es ),
+				'guests'    => sprintf( 1 === $people ? ( $es ? '%d huésped' : '%d guest' ) : ( $es ? '%d huéspedes' : '%d guests' ), $people ) . ( (int) ( $g['infants'] ?? 0 ) ? sprintf( $es ? ' y %d bebé(s)' : ' and %d infant(s)', (int) $g['infants'] ) : '' ),
+				'total'     => self::money( (float) ( $d['total'] ?? 0 ), (string) ( $d['currency'] ?? 'EUR' ), $es ),
+			)
+		);
+	}
+
+	private static function date_label( string $ymd, bool $es ): string {
+		// Sin wp_date: en la REST el idioma de WordPress puede no ser el de la página.
+		if ( ! preg_match( '/^\d{4}-\d{2}-(\d{2})$/', $ymd, $m ) || ! function_exists( 'maros_month_name' ) ) {
+			return $ymd;
+		}
+		return (int) $m[1] . ( $es ? ' de ' : ' ' ) . maros_month_name( substr( $ymd, 0, 7 ), $es );
 	}
 
 	/* ------------------------------------------------------------------ Proxy del presupuesto */
@@ -591,7 +647,7 @@ final class Maros_Booking {
 			'sending' => self::t( $es, 'Sending…', 'Enviando…' ),
 			'send'    => self::t( $es, 'Send request', 'Enviar solicitud' ),
 			'failed'  => self::request_failed( $es ),
-			'thanks'  => self::t( $es, 'Thank you, %1$s. We’ve received your request and we’ll write to you at %2$s.', 'Gracias, %1$s. Hemos recibido tu solicitud y te escribiremos a %2$s.' ),
+			'thanks'  => self::t( $es, 'Thank you, %1$s. We’ve sent an email to %2$s: open it and confirm your request so our team can reply.', 'Gracias, %1$s. Te hemos enviado un email a %2$s: ábrelo y confirma tu solicitud para que el equipo te responda.' ),
 		);
 	}
 
@@ -661,13 +717,14 @@ final class Maros_Booking {
 
 		// C5: solicitud enviada.
 		$html .= '<div class="mis-req__done" data-req-done hidden>';
-		$html .= '<div class="mis-req__ok">' . $tick . '</div><h2 class="mis-req__title" tabindex="-1" data-req-done-title>' . esc_html( self::t( $es, 'Request sent', 'Solicitud enviada' ) ) . '</h2>';
+		$html .= '<div class="mis-req__ok">' . $tick . '</div><h2 class="mis-req__title" tabindex="-1" data-req-done-title>' . esc_html( self::t( $es, 'Check your email', 'Revisa tu email' ) ) . '</h2>';
 		$html .= '<p data-req-thanks></p><p class="mis-req__ref">' . esc_html( self::t( $es, 'Reference', 'Referencia' ) ) . ' <b data-req-ref></b></p>';
 		$html .= '<div class="mis-req__summary">' . $house . '</div><div class="mis-req__total"><span>Total</span><b data-req-total></b></div><p class="mis-req__deposit" data-req-deposit hidden></p>';
 		$html .= '<ol class="mis-req__steps">'
-			. '<li class="is-done">' . $tick . '<span>' . esc_html( self::t( $es, 'Request received. Your dates are held for 24 hours.', 'Solicitud recibida. Tus fechas quedan apartadas 24 horas.' ) ) . '</span></li>'
-			. '<li><span>' . esc_html( self::t( $es, 'We confirm your booking within 24 hours.', 'Te confirmamos la reserva en 24 horas como máximo.' ) ) . '</span></li>'
-			. '<li><span>' . esc_html( self::t( $es, 'Then we send you a secure link to pay.', 'Después te enviamos un enlace seguro para pagar.' ) ) . '</span></li>'
+			. '<li class="is-done">' . $tick . '<span>' . esc_html( self::t( $es, 'Request received.', 'Solicitud recibida.' ) ) . '</span></li>'
+			. '<li><span>' . esc_html( self::t( $es, 'Confirm it with the link in the email we’ve just sent you.', 'Confírmala con el enlace del email que te acabamos de enviar.' ) ) . '</span></li>'
+			. '<li><span>' . esc_html( self::t( $es, 'We reply within 24 hours of your confirmation.', 'Te respondemos en 24 horas desde que la confirmes.' ) ) . '</span></li>'
+			. '<li><span>' . esc_html( self::t( $es, 'Then we send you a secure link to pay. The dates are yours once you pay.', 'Después te enviamos un enlace seguro para pagar. Las fechas son tuyas al pagar.' ) ) . '</span></li>'
 			. '</ol>';
 		$html .= '<p class="mis-req__hint">' . esc_html( self::t( $es, 'Any questions? Write to us and mention your reference.', '¿Dudas? Escríbenos y menciona tu referencia.' ) ) . ( '' !== $contact ? ' <a href="' . esc_url( $contact ) . '">' . esc_html( self::t( $es, 'Talk to our team', 'Habla con el equipo' ) ) . '</a>' : '' ) . '</p>';
 		$html .= '<div class="mis-req__actions">' . ( '' !== $services ? '<a class="wp-element-button" href="' . esc_url( $services ) . '">' . esc_html( self::t( $es, 'Add services to your stay', 'Añadir servicios a tu estancia' ) ) . '</a>' : '' )
