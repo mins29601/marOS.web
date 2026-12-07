@@ -1598,13 +1598,6 @@ main.mis-tour-ficha { margin-block-start: 0; }
 /* Informe privado: escenarios, cifras y meses */
 .mis-est__out { min-width: 0; padding: 1.5rem 1.25rem; }
 .mis-est__out > p { margin: 0; }
-.mis-est__scen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin: 0 0 1.5rem; }
-.mis-est__sc { display: grid; grid-template-columns: 1fr; align-content: start; gap: 0.2rem; padding: 0.9rem 1rem; border: 1px solid var(--mis-line); }
-.mis-est__sc--mid { border-color: var(--wp--preset--color--primary); background: var(--wp--preset--color--tertiary); }
-.mis-est__sk { font-family: var(--mis-label-font); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--wp--preset--color--secondary); }
-.mis-est__sc--mid .mis-est__sk { color: var(--wp--preset--color--primary-alt); }
-.mis-est__sv { margin: 0.35rem 0 0.15rem; align-self: center; font-family: var(--wp--preset--font-family--heading); font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem); line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.mis-est__sp { display: block; margin: 0.25rem 0 0.1rem; font-size: 0.75rem; line-height: 1.4; color: var(--wp--preset--color--secondary); }
 .mis-est__casa { margin: 0 0 1.75rem; padding: 0 0 1.5rem; border-bottom: 1px solid var(--mis-line); }
 .mis-est__casa dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 1.5rem; margin: 0.75rem 0 0; }
 .mis-est__casa dt { font-size: 0.75rem; color: var(--wp--preset--color--secondary); }
@@ -1614,8 +1607,24 @@ main.mis-tour-ficha { margin-block-start: 0; }
 	.mis-est__casa dl { grid-template-columns: auto auto auto minmax(0, 1fr); gap: 1rem 3rem; }
 	.mis-est__casa-donde { grid-column: auto; }
 }
-.mis-est__scen + .mis-est__fine { margin: -0.75rem 0 1.5rem !important; }
-.mis-est__sa { font-size: 0.75rem; color: var(--wp--preset--color--secondary); font-variant-numeric: tabular-nums; }
+.mis-est__modo { margin: 0 0 1.75rem; }
+.mis-est__radio { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.mis-est__tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin: 0.75rem 0 1.25rem; border: 1px solid var(--wp--preset--color--main); }
+.mis-est .mis-est__tab { display: flex; align-items: center; justify-content: center; min-height: var(--mis-touch); padding: 0.5rem 0.25rem; font-family: var(--mis-label-font); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--wp--preset--color--main); cursor: pointer; text-align: center; }
+.mis-est .mis-est__tab:hover { background: var(--wp--preset--color--tertiary); }
+.mis-est__panel { display: none; }
+#mis-nivel-p25:checked ~ .mis-est__tabs .mis-est__tab--p25, #mis-nivel-p50:checked ~ .mis-est__tabs .mis-est__tab--p50, #mis-nivel-p75:checked ~ .mis-est__tabs .mis-est__tab--p75, #mis-nivel-p90:checked ~ .mis-est__tabs .mis-est__tab--p90 { background: var(--wp--preset--color--main); color: #fff; }
+#mis-nivel-p25:focus-visible ~ .mis-est__tabs .mis-est__tab--p25, #mis-nivel-p50:focus-visible ~ .mis-est__tabs .mis-est__tab--p50, #mis-nivel-p75:focus-visible ~ .mis-est__tabs .mis-est__tab--p75, #mis-nivel-p90:focus-visible ~ .mis-est__tabs .mis-est__tab--p90 { outline: 2px solid var(--wp--preset--color--primary); outline-offset: 2px; }
+#mis-nivel-p25:checked ~ .mis-est__panels .mis-est__panel--p25, #mis-nivel-p50:checked ~ .mis-est__panels .mis-est__panel--p50, #mis-nivel-p75:checked ~ .mis-est__panels .mis-est__panel--p75, #mis-nivel-p90:checked ~ .mis-est__panels .mis-est__panel--p90 { display: block; }
+.mis-est__desc { margin: 0 0 0.9rem !important; font-size: 0.875rem; color: var(--wp--preset--color--secondary); }
+.mis-est__boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.mis-est__box:first-child { grid-column: 1 / -1; }
+.mis-est__box { display: flex; flex-direction: column; gap: 0.3rem; padding: 1rem 1.1rem; border: 1px solid var(--mis-line); background: #fff; }
+.mis-est__box:first-child { border-color: var(--wp--preset--color--primary); background: var(--wp--preset--color--tertiary); }
+.mis-est__bk { font-family: var(--mis-label-font); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--wp--preset--color--secondary); }
+.mis-est__bv { font-family: var(--wp--preset--font-family--heading); font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem); line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mis-est__bn { font-size: 0.75rem; line-height: 1.4; color: var(--wp--preset--color--secondary); }
+.mis-est__kpis--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mis-est__kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem; }
 .mis-est__kpis > div { padding-top: 0.6rem; border-top: 1px solid var(--mis-line); }
 .mis-est__v { display: block; font-size: 1.125rem; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -1637,14 +1646,12 @@ main.mis-tour-ficha { margin-block-start: 0; }
 .mis-est__done { margin-top: 1.25rem !important; padding: 0.7rem 0.9rem; background: #EEF3EA; color: #34512A; font-size: 0.875rem; }
 .mis-est__accion .mis-est__err { margin-top: 1rem; }
 @media (min-width: 600px) {
-	.mis-est__scen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-	.mis-est__sc { grid-template-columns: 1fr; align-content: start; gap: 0.3rem; }
-	.mis-est__sv { grid-row: auto; margin: 0.35rem 0 0.15rem; }
+	.mis-est__tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	.mis-est__boxes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.mis-est__box:first-child { grid-column: auto; }
 }
 @media (min-width: 900px) {
 	.mis-est__out { padding: 2rem 2.25rem 2.25rem; }
-	.mis-est__scen--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-	.mis-est__scen--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 	.mis-est__charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
 	.mis-est__chart svg { min-width: 0; }
 }

@@ -157,7 +157,7 @@ function mis_est_textos_informe( bool $es ): array {
 		'd75'       => 'Tres de cada cuatro casas comparables ganan menos',
 		'd90'       => 'Nueve de cada diez casas comparables ganan menos',
 		'casa'      => 'Tu casa',
-		'c_tipo'    => 'Tipo de vivienda',
+		'c_tipo'    => 'Tipo',
 		'c_dorm'    => 'Dormitorios',
 		'c_pisc'    => 'Piscina',
 		'c_donde'   => 'Ubicación',
@@ -166,13 +166,16 @@ function mis_est_textos_informe( bool $es ): array {
 		'estudio'   => 'Estudio',
 		'hecho'     => 'Informe del %s',
 		'occ_s'     => '%s de ocupación',
-		'pct_note'  => 'PriceLabs no da la ocupación del nivel Excelente.',
+		'nivel'     => 'Elige un nivel',
+		'b_rev'     => 'Ingresos al año',
+		'b_adr'     => 'Precio medio por noche',
+		'b_occ'     => 'Ocupación',
+		'no_occ'    => 'PriceLabs no da este dato para el nivel Excelente',
 		'occ_season' => 'Ocupación mes a mes',
 		'occ_avg'   => 'Media',
 		'occ_range' => 'De Conservador a Destacado',
 		'night'     => '%s de media por noche',
 		'na'        => 'No disponible en estos datos',
-		'occ'       => 'Ocupación media del año',
 		'best'      => 'Mejor mes',
 		'list'      => 'Anuncios comparables',
 		'season'    => 'Ingresos mes a mes',
@@ -213,7 +216,7 @@ function mis_est_textos_informe( bool $es ): array {
 		'd75'       => 'Three in four comparable homes earn less',
 		'd90'       => 'Nine in ten comparable homes earn less',
 		'casa'      => 'Your home',
-		'c_tipo'    => 'Type of home',
+		'c_tipo'    => 'Type',
 		'c_dorm'    => 'Bedrooms',
 		'c_pisc'    => 'Pool',
 		'c_donde'   => 'Location',
@@ -222,13 +225,16 @@ function mis_est_textos_informe( bool $es ): array {
 		'estudio'   => 'Studio',
 		'hecho'     => 'Report of %s',
 		'occ_s'     => '%s occupancy',
-		'pct_note'  => 'PriceLabs does not give occupancy for the exceptional level.',
+		'nivel'     => 'Choose a level',
+		'b_rev'     => 'Annual revenue',
+		'b_adr'     => 'Average nightly rate',
+		'b_occ'     => 'Occupancy',
+		'no_occ'    => 'PriceLabs does not give this figure for the exceptional level',
 		'occ_season' => 'Monthly occupancy through the year',
 		'occ_avg'   => 'Average',
 		'occ_range' => 'Conservative to strong',
 		'night'     => '%s average per night',
 		'na'        => 'Not in this data',
-		'occ'       => 'Average occupancy over the year',
 		'best'      => 'Best month',
 		'list'      => 'Comparable listings',
 		'season'    => 'Monthly income through the year',
@@ -417,7 +423,7 @@ function mis_est_datos_graficos( array $monthly, array $t, bool $es ): array {
 		'labels'    => $pct + array(
 			'avg'   => $t['occ_avg'],
 			'range' => $t['occ_range'],
-			'hint'  => $es ? 'Toca un nivel de la leyenda para ocultarlo o mostrarlo.' : 'Tap a level in the legend to hide or show it.',
+			'season' => $t['season'],
 		),
 	);
 }
@@ -503,33 +509,35 @@ function mis_est_informe_html(): string {
 	if ( $ok ) {
 		$sc   = (array) $inf['scenarios'];
 		$occ  = static fn( $v ): string => is_numeric( $v ) ? (int) $v . ' %' : '—';
-		$esc  = static function ( string $k ) use ( $sc, $t, $es, $occ ): string {
-			$d = isset( $sc[ $k ] ) && is_array( $sc[ $k ] ) ? $sc[ $k ] : null;
-			if ( null === $d ) {
-				return '';
-			}
-			return sprintf(
-				'<div class="mis-est__sc%s"><span class="mis-est__sk">%s</span><span class="mis-est__sp">%s</span><span class="mis-est__sv">%s</span><span class="mis-est__sa">%s</span>%s</div>',
-				'p50' === $k ? ' mis-est__sc--mid' : '',
-				esc_html( $t[ $k ] ),
+		$niveles = array_values( array_filter( array( 'p25', 'p50', 'p75', 'p90' ), static fn( $k ) => isset( $sc[ $k ] ) && is_array( $sc[ $k ] ) ) );
+		$activo  = in_array( 'p50', $niveles, true ) ? 'p50' : $niveles[0];
+		$caja    = static fn( string $k, string $v, string $nota = '' ) => '<div class="mis-est__box"><span class="mis-est__bk">' . esc_html( $k ) . '</span><span class="mis-est__bv">' . esc_html( $v ) . '</span>' . ( '' !== $nota ? '<span class="mis-est__bn">' . esc_html( $nota ) . '</span>' : '' ) . '</div>';
+		$radios  = '';
+		$tabs    = '';
+		$panels  = '';
+		foreach ( $niveles as $k ) {
+			$d       = $sc[ $k ];
+			$id      = 'mis-nivel-' . $k;
+			$radios .= sprintf( '<input class="mis-est__radio" type="radio" name="mis-nivel" id="%1$s" value="%2$s"%3$s>', $id, $k, $k === $activo ? ' checked' : '' );
+			$tabs   .= sprintf( '<label for="%s" class="mis-est__tab mis-est__tab--%s">%s</label>', $id, $k, esc_html( $t[ $k ] ) );
+			$panels .= sprintf(
+				'<div class="mis-est__panel mis-est__panel--%s"><p class="mis-est__desc">%s</p><div class="mis-est__boxes">%s%s%s</div></div>',
+				$k,
 				esc_html( $t[ 'd' . substr( $k, 1 ) ] ),
-				esc_html( mis_est_eur( $d['annual'] ?? 0, $es ) ),
-				esc_html( ! empty( $d['adr'] ) ? sprintf( $t['night'], mis_est_eur( $d['adr'], $es ) ) : $t['na'] ),
-				is_numeric( $d['occupancy'] ?? null ) ? '<span class="mis-est__sa">' . esc_html( sprintf( $t['occ_s'], $occ( $d['occupancy'] ) ) ) . '</span>' : ''
+				$caja( $t['b_rev'], mis_est_eur( $d['annual'] ?? 0, $es ) ),
+				$caja( $t['b_adr'], ! empty( $d['adr'] ) ? mis_est_eur( $d['adr'], $es ) : '—', empty( $d['adr'] ) ? $t['na'] : '' ),
+				$caja( $t['b_occ'], $occ( $d['occupancy'] ?? null ), is_numeric( $d['occupancy'] ?? null ) ? '' : ( 'p90' === $k ? $t['no_occ'] : $t['na'] ) )
 			);
-		};
+		}
 		$mes  = (int) ( $inf['best_month'] ?? 0 );
-		$oc   = $inf['occupancy'] ?? null;
-		$avg  = is_array( $oc ) ? ( $oc['avg'] ?? null ) : $oc;
 		$kpi  = static fn( string $v, string $k ) => '<div><span class="mis-est__v">' . esc_html( $v ) . '</span><span class="mis-est__k">' . esc_html( $k ) . '</span></div>';
-		$scen = $esc( 'p25' ) . $esc( 'p50' ) . $esc( 'p75' ) . $esc( 'p90' );
-		$n    = count( array_filter( array( 'p25', 'p50', 'p75', 'p90' ), static fn( $k ) => isset( $sc[ $k ] ) && is_array( $sc[ $k ] ) ) );
 		$body = '<div class="mis-est mis-est--informe"><div class="mis-est__out">'
 			. mis_est_casa_html( $inf, $t, $es )
-			. '<div class="mis-est__scen mis-est__scen--' . $n . '">' . $scen . '</div>'
-			. '<p class="mis-est__fine">' . esc_html( $t['pct_note'] ) . '</p>'
-			. '<div class="mis-est__kpis">'
-			. $kpi( $occ( $avg ), $t['occ'] )
+			. '<div class="mis-est__modo">' . $radios
+			. '<p class="mis-est__lbl" id="mis-nivel-lbl">' . esc_html( $t['nivel'] ) . '</p>'
+			. '<div class="mis-est__tabs" role="radiogroup" aria-labelledby="mis-nivel-lbl">' . $tabs . '</div>'
+			. '<div class="mis-est__panels">' . $panels . '</div></div>'
+			. '<div class="mis-est__kpis mis-est__kpis--2">'
 			. $kpi( $mes >= 1 && $mes <= 12 ? ucfirst( $t['monthsL'][ $mes - 1 ] ) : '—', $t['best'] )
 			. $kpi( (string) (int) ( $inf['listings'] ?? 0 ), $t['list'] )
 			. '</div>';

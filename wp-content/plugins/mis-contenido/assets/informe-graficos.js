@@ -2,8 +2,8 @@
  * Gráficos interactivos del informe de propietarios (includes/estimador-informe.php).
  *
  * Lee los 12 meses de #mis-est-datos y cambia cada SVG del servidor por un gráfico de Chart.js:
- * cifra exacta al pasar el ratón o tocar un mes, y percentiles que se encienden y apagan desde la
- * leyenda. Sin JavaScript o sin Chart.js se quedan los SVG.
+ * cifra exacta al pasar el ratón o tocar un mes, y el gráfico de ingresos sigue al nivel elegido en el
+ * selector del informe. Sin JavaScript o sin Chart.js se quedan los SVG.
  */
 ( function () {
 	'use strict';
@@ -68,38 +68,36 @@
 		return JSON.parse( JSON.stringify( o ) );
 	};
 
+	// Nivel elegido en el selector del informe (Conservador, Habitual…): el gráfico de ingresos
+	// enseña solo ese nivel y cambia con él.
+	var radio = document.querySelector( 'input[name="mis-nivel"]:checked' );
+	var nivel = radio ? radio.value : 'p50';
+
 	function ingresos() {
-		// El percentil más bajo se pinta encima (order menor), como en el SVG.
-		var colores = { p25: '#6E5225', p50: '#A67C36', p75: '#E5DFD5', p90: '#F3EFE9' };
-		var orden = { p25: 0, p50: 1, p75: 2, p90: 3 };
-		var sets = [ 'p25', 'p50', 'p75', 'p90' ].map( function ( k ) {
-			return {
-				label: d.labels[ k ],
-				data: d.revenue[ k ],
-				backgroundColor: colores[ k ],
-				borderColor: 'p90' === k ? '#DDDCDC' : colores[ k ],
-				borderWidth: 'p90' === k ? 1 : 0,
-				grouped: false,
-				order: orden[ k ],
-				barPercentage: 0.7,
-				categoryPercentage: 0.9
-			};
-		} );
 		var o = copia( base );
-		o.plugins.legend.labels.sort = function ( a, b ) {
-			return a.datasetIndex - b.datasetIndex;
-		};
+		o.plugins.legend.display = false;
 		o.plugins.tooltip.callbacks = {
 			title: base.plugins.tooltip.callbacks.title,
 			label: function ( c ) {
 				return ' ' + c.dataset.label + ': ' + ( null === c.raw ? '—' : eur.format( c.raw ) );
 			}
 		};
-		o.plugins.tooltip.itemSort = function ( a, b ) {
-			return b.datasetIndex - a.datasetIndex;
-		};
 		o.scales.y.ticks = { callback: corto };
-		return { type: 'bar', data: { labels: d.months, datasets: sets }, options: o };
+		return {
+			type: 'bar',
+			data: {
+				labels: d.months,
+				datasets: [ {
+					label: d.labels[ nivel ],
+					data: d.revenue[ nivel ],
+					backgroundColor: '#A67C36',
+					hoverBackgroundColor: '#8A6529',
+					barPercentage: 0.7,
+					categoryPercentage: 0.9
+				} ]
+			},
+			options: o
+		};
 	}
 
 	function ocupacion() {
@@ -162,24 +160,39 @@
 			return;
 		}
 		var svg = caja.querySelector( 'svg' );
+		var titulo = 'revenue' === caja.getAttribute( 'data-mis-chart' ) && caja.previousElementSibling && caja.previousElementSibling.classList.contains( 'mis-est__lbl' ) ? caja.previousElementSibling : null;
+		if ( titulo ) {
+			titulo.textContent = d.labels.season + ' · ' + d.labels[ nivel ];
+		}
 		var lienzo = document.createElement( 'div' );
 		lienzo.className = 'mis-est__canvas';
 		var c = document.createElement( 'canvas' );
 		c.setAttribute( 'role', 'img' );
 		c.setAttribute( 'aria-label', svg ? svg.getAttribute( 'aria-label' ) || '' : '' );
 		lienzo.appendChild( c );
+		var grafico;
 		try {
-			new C( c, crear() );
+			grafico = new C( c, crear() );
 		} catch ( e ) {
 			return;
 		}
+		if ( 'revenue' === caja.getAttribute( 'data-mis-chart' ) ) {
+			document.querySelectorAll( 'input[name="mis-nivel"]' ).forEach( function ( r ) {
+				r.addEventListener( 'change', function () {
+					if ( ! r.checked || ! d.revenue[ r.value ] ) {
+						return;
+					}
+					nivel = r.value;
+					grafico.data.datasets[ 0 ].label = d.labels[ nivel ];
+					grafico.data.datasets[ 0 ].data = d.revenue[ nivel ];
+					grafico.update();
+					if ( titulo ) {
+						titulo.textContent = d.labels.season + ' · ' + d.labels[ nivel ];
+					}
+				} );
+			} );
+		}
 		caja.classList.add( 'mis-est__chart--js' );
 		caja.appendChild( lienzo );
-		if ( 'revenue' === caja.getAttribute( 'data-mis-chart' ) ) {
-			var p = document.createElement( 'p' );
-			p.className = 'mis-est__hint';
-			p.textContent = d.labels.hint;
-			caja.appendChild( p );
-		}
 	} );
 }() );
