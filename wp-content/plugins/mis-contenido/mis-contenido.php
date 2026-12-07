@@ -283,6 +283,7 @@ require_once __DIR__ . '/includes/contacto.php';
 require_once __DIR__ . '/includes/zonas.php';
 require_once __DIR__ . '/includes/listados.php';
 require_once __DIR__ . '/includes/estimador.php';
+require_once __DIR__ . '/includes/estimador-informe.php';
 require_once __DIR__ . '/includes/zonas-vista.php';
 // Slugs de las traducciones con «-es» y no «-2».
 require_once __DIR__ . '/includes/slugs.php';

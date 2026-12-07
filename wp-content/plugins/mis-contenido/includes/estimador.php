@@ -1,30 +1,30 @@
 <?php
 /**
- * [mis_estimador] Calculadora de ingresos de la página de propietarios (spec 070 de
- * mins29601/marOS). Versión web del prototipo del hilo de la calculadora (artifact
- * «Owner Revenue Estimator» v2, 1-12-2026), con el contrato acordado ese día:
+ * [mis_estimador] Estimación de ingresos para propietarios con acceso por email (spec 070 de
+ * mins29601/marOS, «Informe con acceso por email», Julio 7-12-2026; contrato en «Contrato con la
+ * web» del PR #239 de marOS).
  *
- *  - La página pone el título de la sección (#estimator / #estimador) y la nota de que es una
- *    estimación de mercado, no una promesa (scripts/setup/propietarios.php).
- *  - Aquí: zona, tipo y dormitorios (el tipo cambia la estimación, prototipo v4); tres escenarios (bajo, medio, alto, sin nombrar percentiles),
- *    tarifa media por noche, ocupación, mejor mes, anuncios comparables, ingresos mes a mes,
- *    «Powered by PriceLabs» y el formulario de la proyección detallada (Contact Form 7,
- *    «proyeccion-en/es», con lo elegido en campos ocultos).
+ * La web ya no enseña cifras: el propietario deja zona o dirección, tipo, dormitorios, piscina, uso
+ * propio y sus datos; WordPress lo manda a marOS (POST /v1/owner-estimates) y marOS le envía por
+ * email un enlace a su informe privado (/owners/report/<token>, includes/estimador-informe.php).
+ * Ninguna cifra llega al navegador antes de ese enlace.
  *
- * Los estudios de PriceLabs se quedan en el servidor (estimador-datos.php); al navegador solo
- * llegan los agregados por zona, tipo y tramo de dormitorios, ya redondeados: ingresos a 5.000 €,
- * tarifa a 25 €, ocupación a 5 puntos y meses a 100 €. Si no hay estudios de la zona y el tipo, se
- * busca el tipo en toda la costa, luego la zona con todos los tipos y por último toda la costa, con
- * su aviso; menos de 10 anuncios comparables, «muestra pequeña».
+ * La página pone el título de la sección (#estimator / #estimador) y la nota de estimación
+ * (scripts/setup/propietarios.php); aquí, el formulario y su envío.
  *
- * Solo para pruebas hasta que PriceLabs confirme que permite mostrar sus datos en una web pública.
+ * Contra el abuso: campo trampa, Turnstile si están MIS_TURNSTILE_SITEKEY y MIS_TURNSTILE_SECRET en
+ * wp-config.php, 5 solicitudes por IP y hora y 3 por email y día (además del límite de marOS).
+ * WordPress no guarda la solicitud (D4): solo la reenvía.
  *
  * @package MarbellaInStyle
  */
 
 defined( 'ABSPATH' ) || exit;
 
-/** Zonas (propuesta del prototipo, pendiente de que Julio la confirme). */
+/** Versión del texto de consentimiento que marOS guarda con la solicitud. */
+const MIS_EST_CONSENT_VERSION = 'owners-estimate-2026-12';
+
+/** Zonas (propuesta del hilo de la calculadora, pendiente de que Julio la confirme). */
 function mis_est_zonas(): array {
 	return array(
 		'golden-mile'   => array( 'Golden Mile', 'Milla de Oro' ),
@@ -45,273 +45,314 @@ function mis_est_tipos(): array {
 	);
 }
 
-/** Tramos de dormitorios: clave => [mín, máx]. */
-function mis_est_tramos(): array {
+/** Uso propio previsto: clave => [inglés, español]. */
+function mis_est_usos(): array {
 	return array(
-		'1-2' => array( 1, 2 ),
-		'3-4' => array( 3, 4 ),
-		'5+'  => array( 5, 99 ),
+		'none'      => array( 'I don’t use it', 'No la uso' ),
+		'few_weeks' => array( 'A few weeks a year', 'Algunas semanas al año' ),
+		'summer'    => array( 'The summer months', 'Los meses de verano' ),
+		'unsure'    => array( 'Not sure yet', 'Aún no lo sé' ),
 	);
 }
 
-/** Agregados por zona y tramo, listos para el navegador. Se cachean un día. */
-function mis_est_agregados(): array {
-	$cache = get_transient( 'mis_est_agregados_v3' );
-	if ( is_array( $cache ) ) {
-		return $cache;
+/** URL de la página de propietarios en el idioma pedido (también desde la API, sin idioma actual). */
+function mis_est_owners_url( bool $es ): string {
+	$page = get_page_by_path( 'owners' );
+	if ( ! $page ) {
+		return home_url( $es ? '/es/propietarios/' : '/owners/' );
 	}
-	$datos    = require __DIR__ . '/estimador-datos.php';
-	$estudios = array();
-	foreach ( $datos['estudios'] as $e ) {
-		if ( 'EXCL' === $e[2] ) {
-			continue;
-		}
-		$estudios[] = array(
-			'type'  => $datos['tipos'][ $e[0] ] ?? '',
-			'beds'  => (int) $e[1],
-			'zone'  => $e[2],
-			'rev50' => $e[3],
-			'rev75' => $e[4],
-			'adr50' => $e[5],
-			'adr75' => $e[6],
-			'occ'   => $e[7],
-			'list'  => (int) $e[8],
-			'rev25' => $e[9] ?? null,
-			'adr25' => $e[10] ?? null,
-		);
-	}
-	$avg = static fn( array $a ): float => $a ? array_sum( $a ) / count( $a ) : 0.0;
-	$r   = static fn( float $v, int $paso ): int => (int) ( round( $v / $paso ) * $paso );
-	$out = array();
-	foreach ( array_keys( mis_est_zonas() ) as $zona ) {
-		foreach ( array_keys( mis_est_tipos() ) as $tipo ) {
-		foreach ( mis_est_tramos() as $tramo => $lim ) {
-			// Orden de búsqueda (prototipo v4): zona + tipo; el tipo en toda la costa; la zona con
-			// todos los tipos; toda la costa. Cada salto lleva su aviso.
-			$en_tramo = array_values( array_filter( $estudios, static fn( $e ) => $e['beds'] >= $lim[0] && $e['beds'] <= $lim[1] ) );
-			$de_tipo  = array_values( array_filter( $en_tramo, static fn( $e ) => $e['type'] === $tipo ) );
-			$de_zona  = array_values( array_filter( $en_tramo, static fn( $e ) => $e['zone'] === $zona ) );
-			$set      = array_values( array_filter( $de_tipo, static fn( $e ) => $e['zone'] === $zona ) );
-			$aviso    = '';
-			if ( ! $set && $de_tipo ) {
-				$set   = $de_tipo;
-				$aviso = 'coastType';
-			} elseif ( ! $set && $de_zona ) {
-				$set   = $de_zona;
-				$aviso = 'zoneAll';
-			} elseif ( ! $set ) {
-				$set   = $en_tramo;
-				$aviso = 'coastAll';
-			}
-			if ( ! $set ) {
-				continue;
-			}
-			$anual = static fn( string $k, array $s ) => $avg( array_map( static fn( $e ) => array_sum( $e[ $k ] ), $s ) );
-			$adr   = static function ( string $k, array $s ) use ( $avg ) {
-				// Un estudio con la tarifa entera a 0 no la trae (Acqua Gardens, percentil 75).
-				$s = array_filter( $s, static fn( $e ) => array_sum( $e[ $k ] ) > 0 );
-				return $avg( array_map( static fn( $e ) => $avg( $e[ $k ] ), $s ) );
-			};
-			$bajos = array_values( array_filter( $set, static fn( $e ) => is_array( $e['rev25'] ) ) );
-			$m50   = array();
-			$m75   = array();
-			for ( $i = 0; $i < 12; $i++ ) {
-				$m50[] = $avg( array_map( static fn( $e ) => $e['rev50'][ $i ], $set ) );
-				$m75[] = $avg( array_map( static fn( $e ) => $e['rev75'][ $i ], $set ) );
-			}
-			// El escenario bajo sale de los pocos estudios que lo traen: si no queda por debajo del medio
-			// (otro grupo de anuncios), no se enseña.
-			$bajo = $bajos ? $r( $anual( 'rev25', $bajos ), 5000 ) : null;
-			$mid  = $r( $anual( 'rev50', $set ), 5000 );
-			if ( null !== $bajo && $bajo >= $mid ) {
-				$bajos = array();
-				$bajo  = null;
-			}
-			$out[ $zona ][ $tipo ][ $tramo ] = array(
-				'low'     => $bajo,
-				'lowAdr'  => $bajos ? $r( $adr( 'adr25', $bajos ), 25 ) : null,
-				'mid'     => $mid,
-				'midAdr'  => $r( $adr( 'adr50', $set ), 25 ),
-				'high'    => $r( $anual( 'rev75', $set ), 5000 ),
-				'highAdr' => $r( $adr( 'adr75', $set ), 25 ),
-				'occ'     => $r( $avg( array_map( static fn( $e ) => $avg( $e['occ'] ), $set ) ), 5 ),
-				'best'    => (int) array_search( max( $m50 ), $m50, true ),
-				'list'    => (int) round( $avg( array_map( static fn( $e ) => $e['list'], $set ) ) ),
-				'warn'    => $aviso,
-				'm50'     => array_map( static fn( $v ) => $r( $v, 100 ), $m50 ),
-				'm75'     => array_map( static fn( $v ) => $r( $v, 100 ), $m75 ),
-			);
-		}
-		}
-	}
-	set_transient( 'mis_est_agregados_v3', $out, DAY_IN_SECONDS );
-	return $out;
+	$id = function_exists( 'pll_get_post' ) ? ( pll_get_post( $page->ID, $es ? 'es' : 'en' ) ?: $page->ID ) : $page->ID;
+	return (string) get_permalink( $id );
 }
 
-/** Textos de la calculadora en inglés británico y en español con tuteo. */
+function mis_est_es(): bool {
+	return function_exists( 'pll_current_language' ) && 'es' === pll_current_language();
+}
+
+/** Textos del formulario en inglés británico y en español con tuteo. */
 function mis_est_textos( bool $es ): array {
 	return $es ? array(
-		'zone'    => 'Zona',
-		'type'    => 'Tipo de vivienda',
-		'hint'    => 'La estimación compara tu casa con otras del mismo tipo.',
-		'beds'    => 'Dormitorios',
-		'annual'  => 'Ingresos brutos estimados por alquiler al año',
-		'low'     => 'Rendimiento bajo',
-		'mid'     => 'Medio',
-		'high'    => 'Rendimiento alto',
-		'night'   => '%s de media por noche',
-		'na'      => 'No disponible en estos estudios',
-		'occ'     => 'Ocupación media',
-		'best'    => 'Mejor mes',
-		'list'    => 'Anuncios comparables (aprox.)',
-		'season'  => 'Ingresos mes a mes',
-		'small'   => 'Muestra pequeña: tómalo con cautela',
-		'coastType' => 'Aún no hay estudios de este tipo en esta zona: mostramos este tipo en toda la costa',
-		'zoneAll' => 'Aún no hay estudios de este tipo de propiedad: mostramos todos los tipos de la zona',
-		'coastAll' => 'Aún no hay estudios parecidos: mostramos toda la costa',
-		'gross'   => 'Antes de la comisión de gestión, la limpieza, los impuestos y las fechas que uses tú la casa.',
-		'powered' => 'Datos de mercado de alquileres vacacionales comparables · Powered by PriceLabs',
-		'lead_eb' => 'Tu proyección personal',
-		'lead_h'  => 'Pide la proyección de tu casa',
-		'lead_p'  => 'Preparamos una proyección mes a mes para tu dirección exacta, ya descontada la gestión, y la repasamos contigo.',
-		'months'  => array( 'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic' ),
-		'monthsL' => array( 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre' ),
-		'locale'  => 'es-ES',
+		'zone'     => 'Zona',
+		'address'  => 'Dirección o urbanización',
+		'opt'      => 'opcional',
+		'type'     => 'Tipo de vivienda',
+		'beds'     => 'Dormitorios',
+		'studio'   => 'Estudio',
+		'pool'     => 'Piscina',
+		'yes'      => 'Sí',
+		'no'       => 'No',
+		'use'      => '¿Cómo usas la casa?',
+		'name'     => 'Nombre',
+		'email'    => 'Email',
+		'phone'    => 'Teléfono',
+		'consent'  => 'Acepto que Marbella in Style use estos datos para preparar mi estimación y contactarme sobre ella, según la %s.',
+		'privacy'  => 'política de privacidad',
+		'send'     => 'Enviarme la estimación',
+		'sending'  => 'Enviando…',
+		'how'      => 'Te enviamos por email un enlace privado a tu estimación. Caduca a los 30 días.',
+		'ok_h'     => 'Revisa tu email',
+		'ok_p'     => 'Te hemos enviado un enlace privado a tu estimación. Si no lo ves en unos minutos, mira en la carpeta de spam.',
+		'local'    => 'Local: abrir el informe de ejemplo',
+		'err'      => 'No hemos podido enviar la solicitud. Inténtalo de nuevo en unos minutos o escríbenos.',
+		'err_rate' => 'Has pedido varias estimaciones seguidas. Inténtalo de nuevo más tarde o escríbenos.',
+		'err_form' => 'Revisa los campos marcados.',
 	) : array(
-		'zone'    => 'Area',
-		'type'    => 'Type of home',
-		'hint'    => 'The estimate compares your home with others of the same type.',
-		'beds'    => 'Bedrooms',
-		'annual'  => 'Estimated gross rental income per year',
-		'low'     => 'Low performance',
-		'mid'     => 'Average',
-		'high'    => 'High performance',
-		'night'   => '%s average per night',
-		'na'      => 'Not in these studies',
-		'occ'     => 'Average occupancy',
-		'best'    => 'Best month',
-		'list'    => 'Comparable listings (approx.)',
-		'season'  => 'Monthly income through the year',
-		'small'   => 'Small sample: use with care',
-		'coastType' => 'No studies of this type in this area yet: showing this type along the whole coast',
-		'zoneAll' => 'No studies of this property type yet: showing all types in this area',
-		'coastAll' => 'No close match yet: showing the whole coast',
-		'gross'   => 'Before management fees, cleaning, taxes and the dates you use the home yourself.',
-		'powered' => 'Market data for comparable holiday rentals · Powered by PriceLabs',
-		'lead_eb' => 'Your personal projection',
-		'lead_h'  => 'Get a projection for your home',
-		'lead_p'  => 'We prepare a month-by-month projection for your exact address, after management fees, and talk it through with you.',
-		'months'  => array( 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec' ),
-		'monthsL' => array( 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December' ),
-		'locale'  => 'en-GB',
+		'zone'     => 'Area',
+		'address'  => 'Address or development',
+		'opt'      => 'optional',
+		'type'     => 'Type of home',
+		'beds'     => 'Bedrooms',
+		'studio'   => 'Studio',
+		'pool'     => 'Pool',
+		'yes'      => 'Yes',
+		'no'       => 'No',
+		'use'      => 'How do you use the home?',
+		'name'     => 'Name',
+		'email'    => 'Email',
+		'phone'    => 'Phone',
+		'consent'  => 'I agree that Marbella in Style may use these details to prepare my estimate and contact me about it, as set out in the %s.',
+		'privacy'  => 'privacy policy',
+		'send'     => 'Email me the estimate',
+		'sending'  => 'Sending…',
+		'how'      => 'We email you a private link to your estimate. It expires after 30 days.',
+		'ok_h'     => 'Check your inbox',
+		'ok_p'     => 'We have sent you a private link to your estimate. If you cannot see it in a few minutes, check your spam folder.',
+		'local'    => 'Local: open the sample report',
+		'err'      => 'We could not send your request. Please try again in a few minutes or write to us.',
+		'err_rate' => 'You have asked for several estimates in a row. Please try again later or write to us.',
+		'err_form' => 'Please check the highlighted fields.',
 	);
 }
+
+// ------------------------------------------------------------------ formulario
 
 add_shortcode(
 	'mis_estimador',
 	static function (): string {
-		$es    = function_exists( 'pll_current_language' ) && 'es' === pll_current_language();
-		$t     = mis_est_textos( $es );
-		$data  = mis_est_agregados();
-		$zonas = '';
-		foreach ( mis_est_zonas() as $id => $n ) {
-			$zonas .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( $id ), selected( $id, 'estepona', false ), esc_html( $es ? $n[1] : $n[0] ) );
+		$es  = mis_est_es();
+		$t   = mis_est_textos( $es );
+		$opt = static function ( array $list, string $sel = '' ) use ( $es ): string {
+			$out = '';
+			foreach ( $list as $id => $n ) {
+				$out .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( (string) $id ), (string) $id === $sel ? ' selected' : '', esc_html( is_array( $n ) ? ( $es ? $n[1] : $n[0] ) : $n ) );
+			}
+			return $out;
+		};
+		$camas = array( '0' => $t['studio'] );
+		for ( $i = 1; $i <= 9; $i++ ) {
+			$camas[ (string) $i ] = (string) $i;
 		}
-		$tipos = '';
-		foreach ( mis_est_tipos() as $id => $n ) {
-			$tipos .= sprintf( '<option value="%s">%s</option>', esc_attr( $id ), esc_html( $es ? $n[1] : $n[0] ) );
-		}
-		$tramos = '';
-		foreach ( array_keys( mis_est_tramos() ) as $tramo ) {
-			$tramos .= sprintf( '<button type="button" data-b="%1$s" aria-pressed="%2$s">%1$s</button>', esc_attr( $tramo ), '3-4' === $tramo ? 'true' : 'false' );
-		}
-		$escenario = static fn( string $k, string $cls = '' ) => sprintf(
-			'<div class="mis-est__sc%s"><span class="mis-est__sk">%s</span><span class="mis-est__sv" data-r="%s"></span><span class="mis-est__sa" data-r="%sAdr"></span></div>',
-			$cls,
-			esc_html( $t[ $k ] ),
-			$k,
-			$k
-		);
-		$form = function_exists( 'shortcode_exists' ) && shortcode_exists( 'mis_form' ) ? do_shortcode( '[mis_form name="proyeccion"]' ) : '';
-		$js   = array(
-			'data'    => $data,
-			'months'  => $t['months'],
-			'monthsL' => $t['monthsL'],
-			'locale'  => $t['locale'],
-			'night'   => $t['night'],
-			'na'      => $t['na'],
-			'small'   => $t['small'],
-			'warn'    => array( 'coastType' => $t['coastType'], 'zoneAll' => $t['zoneAll'], 'coastAll' => $t['coastAll'] ),
-			'mid'     => $t['mid'],
-			'high'    => $t['high'],
-			'season'  => $t['season'],
+		$camas['10'] = '10+';
+		$privacy     = (string) get_privacy_policy_url();
+		$privacy     = '' !== $privacy ? '<a href="' . esc_url( $privacy ) . '" target="_blank" rel="noopener">' . esc_html( $t['privacy'] ) . '</a>' : esc_html( $t['privacy'] );
+		$site        = defined( 'MIS_TURNSTILE_SITEKEY' ) ? (string) MIS_TURNSTILE_SITEKEY : '';
+		$req         = ' <span class="mis-est__opt">(' . esc_html( $t['opt'] ) . ')</span>';
+		$vuelta      = sanitize_key( wp_unslash( $_GET['estimacion'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		$js          = array(
+			'url'     => rest_url( 'mis/v1/owner-estimates' ),
+			'sending' => $t['sending'],
+			'err'     => $t['err'],
+			'rate'    => $t['err_rate'],
+			'form'    => $t['err_form'],
+			'local'   => $t['local'],
+			'report'  => mis_est_report_url( 'demo', $es ),
 		);
 		ob_start();
 		?>
-<div class="mis-est" data-est="<?php echo esc_attr( wp_json_encode( $js ) ); ?>">
-	<div class="mis-est__grid">
-		<form class="mis-est__in" onsubmit="return false">
-			<label><?php echo esc_html( $t['zone'] ); ?><select name="zone"><?php echo $zonas; // phpcs:ignore WordPress.Security.EscapeOutput ?></select></label>
-			<div><span class="mis-est__lbl" id="mis-est-beds"><?php echo esc_html( $t['beds'] ); ?></span><div class="mis-est__seg" role="group" aria-labelledby="mis-est-beds"><?php echo $tramos; // phpcs:ignore WordPress.Security.EscapeOutput ?></div></div>
-			<label><?php echo esc_html( $t['type'] ); ?><select name="type"><?php echo $tipos; // phpcs:ignore WordPress.Security.EscapeOutput ?></select><span class="mis-est__hint"><?php echo esc_html( $t['hint'] ); ?></span></label>
-		</form>
-		<div class="mis-est__out" aria-live="polite">
-			<p class="mis-est__lbl"><?php echo esc_html( $t['annual'] ); ?></p>
-			<div class="mis-est__scen"><?php echo $escenario( 'low' ) . $escenario( 'mid', ' mis-est__sc--mid' ) . $escenario( 'high' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
-			<div class="mis-est__kpis">
-				<div><span class="mis-est__v" data-r="occ"></span><span class="mis-est__k"><?php echo esc_html( $t['occ'] ); ?></span></div>
-				<div><span class="mis-est__v" data-r="best"></span><span class="mis-est__k"><?php echo esc_html( $t['best'] ); ?></span></div>
-				<div><span class="mis-est__v" data-r="list"></span><span class="mis-est__k"><?php echo esc_html( $t['list'] ); ?></span></div>
-			</div>
-			<p class="mis-est__chips" data-r="chips" hidden></p>
-			<p class="mis-est__lbl"><?php echo esc_html( $t['season'] ); ?></p>
-			<div class="mis-est__chart" data-r="chart"></div>
-			<p class="mis-est__fine"><?php echo esc_html( $t['gross'] ); ?></p>
-			<p class="mis-est__powered"><?php echo esc_html( $t['powered'] ); ?></p>
-		</div>
-	</div>
-	<?php if ( '' !== $form ) : ?>
-	<div class="mis-est__lead">
-		<div><p class="mis-eyebrow"><?php echo esc_html( $t['lead_eb'] ); ?></p><h3 class="mis-est__lead-h"><?php echo esc_html( $t['lead_h'] ); ?></h3><p class="mis-est__lead-p"><?php echo esc_html( $t['lead_p'] ); ?></p></div>
-		<div class="mis-est__form mis-own-form"><?php echo $form; // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
-	</div>
-	<?php endif; ?>
+<div class="mis-est mis-est--form" data-est="<?php echo esc_attr( wp_json_encode( $js ) ); ?>">
+	<form class="mis-est__f" method="post"<?php echo 'enviada' === $vuelta ? ' hidden' : ''; ?> action="<?php echo esc_url( rest_url( 'mis/v1/owner-estimates' ) ); ?>" novalidate>
+		<fieldset class="mis-est__home">
+			<label><?php echo esc_html( $t['zone'] ); ?><select name="area_key" required><?php echo $opt( mis_est_zonas(), 'estepona' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></select></label>
+			<label class="mis-est__wide"><?php echo esc_html( $t['address'] ) . $req; // phpcs:ignore WordPress.Security.EscapeOutput ?><input type="text" name="address" maxlength="200" autocomplete="street-address"></label>
+			<label><?php echo esc_html( $t['type'] ); ?><select name="property_type" required><?php echo $opt( mis_est_tipos() ); // phpcs:ignore WordPress.Security.EscapeOutput ?></select></label>
+			<label><?php echo esc_html( $t['beds'] ); ?><select name="bedrooms" required><?php echo $opt( $camas, '4' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></select></label>
+			<div class="mis-est__pool" role="radiogroup" aria-label="<?php echo esc_attr( $t['pool'] ); ?>"><span class="mis-est__lbl"><?php echo esc_html( $t['pool'] ); ?></span><span class="mis-est__seg"><label><input type="radio" name="pool" value="1" checked><span><?php echo esc_html( $t['yes'] ); ?></span></label><label><input type="radio" name="pool" value="0"><span><?php echo esc_html( $t['no'] ); ?></span></label></span></div>
+			<label><?php echo esc_html( $t['use'] ); ?><select name="own_use" required><?php echo $opt( mis_est_usos(), 'none' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></select></label>
+		</fieldset>
+		<fieldset class="mis-est__you">
+			<label><?php echo esc_html( $t['name'] ); ?><input type="text" name="name" required maxlength="120" autocomplete="name"></label>
+			<label><?php echo esc_html( $t['email'] ); ?><input type="email" name="email" required maxlength="160" autocomplete="email"></label>
+			<label><?php echo esc_html( $t['phone'] ) . $req; // phpcs:ignore WordPress.Security.EscapeOutput ?><input type="tel" name="phone" maxlength="40" autocomplete="tel"></label>
+			<label class="mis-est__hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+			<input type="hidden" name="lang" value="<?php echo $es ? 'es' : 'en'; ?>">
+			<label class="mis-est__consent"><input type="checkbox" name="consent" value="1" required><span><?php echo sprintf( esc_html( $t['consent'] ), $privacy ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span></label>
+			<?php if ( '' !== $site ) : ?>
+			<div class="cf-turnstile" data-sitekey="<?php echo esc_attr( $site ); ?>" data-language="<?php echo $es ? 'es' : 'en'; ?>"></div>
+			<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+			<?php endif; ?>
+			<button type="submit" class="wp-element-button"><?php echo esc_html( $t['send'] ); ?></button>
+			<p class="mis-est__how"><?php echo esc_html( $t['how'] ); ?></p>
+			<p class="mis-est__err" role="alert"<?php echo 'error' === $vuelta ? '' : ' hidden'; ?>><?php echo 'error' === $vuelta ? esc_html( $t['err'] ) : ''; ?></p>
+		</fieldset>
+	</form>
+	<div class="mis-est__ok" role="status"<?php echo 'enviada' === $vuelta ? '' : ' hidden'; ?>><p class="mis-eyebrow"><?php echo esc_html( $t['ok_h'] ); ?></p><p class="mis-est__ok-p"><?php echo esc_html( $t['ok_p'] ); ?></p></div>
 </div>
 <script>
 (function(root){
-	if(!root)return;
-	var C=JSON.parse(root.dataset.est),f=root.querySelector('.mis-est__in'),band='3-4';
-	var q=function(k){return root.querySelector('[data-r="'+k+'"]');};
-	var eur=function(v){return new Intl.NumberFormat(C.locale,{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(v);};
-	function chart(m50,m75){
-		var n=q('chart').clientWidth<520,W=n?360:640,H=n?210:220,fs=n?10:11,pl=n?34:46,pr=4,pt=26,pb=24,iw=W-pl-pr,ih=H-pt-pb,max=Math.max.apply(null,m75.concat([1]));
-		var p=Math.pow(10,Math.floor(Math.log10(max/4))),fx=max/4/p,step=(fx<=1?1:fx<=2?2:fx<=5?5:10)*p,top=Math.ceil(max/step)*step,bw=iw/12;
-		var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+C.season+'">';
-		for(var v=0;v<=top;v+=step){var y=pt+ih-v/top*ih;s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#DDDCDC"/><text x="'+(pl-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="'+fs+'" fill="#6E6E6E">'+(v>=1000?v/1000+'k':v)+'</text>';}
-		m50.forEach(function(v,i){var x=pl+i*bw+bw*.18,w=bw*.64,y75=pt+ih-m75[i]/top*ih,y50=pt+ih-v/top*ih;
-			s+='<rect x="'+x+'" y="'+y75+'" width="'+w+'" height="'+(pt+ih-y75)+'" fill="#E5DFD5"/><rect x="'+x+'" y="'+y50+'" width="'+w+'" height="'+(pt+ih-y50)+'" fill="#A67C36"><title>'+C.monthsL[i]+': '+eur(v)+' – '+eur(m75[i])+'</title></rect><text x="'+(x+w/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="'+fs+'" fill="#6E6E6E">'+C.months[i]+'</text>';});
-		s+='<rect x="'+pl+'" y="5" width="10" height="10" fill="#A67C36"/><text x="'+(pl+16)+'" y="14" font-size="'+fs+'" fill="#252728">'+C.mid+'</text><rect x="'+(pl+96)+'" y="5" width="10" height="10" fill="#E5DFD5"/><text x="'+(pl+112)+'" y="14" font-size="'+fs+'" fill="#252728">'+C.high+'</text>';
-		return s+'</svg>';
-	}
-	function render(){
-		var zone=f.elements.zone.value,type=f.elements.type.value,d=((C.data[zone]||{})[type]||{})[band];if(!d)return;
-		['low','mid','high'].forEach(function(k){q(k).textContent=d[k]===null?'—':eur(d[k]);q(k+'Adr').textContent=d[k+'Adr']===null?C.na:C.night.replace('%s',eur(d[k+'Adr']));});
-		q('occ').textContent=d.occ+' %';q('best').textContent=C.monthsL[d.best];q('list').textContent=d.list;
-		var chips=(d.warn?'<span class="mis-est__chip">'+C.warn[d.warn]+'</span>':'')+(d.list<10?'<span class="mis-est__chip">'+C.small+'</span>':'');
-		q('chips').innerHTML=chips;q('chips').hidden=!chips;
-		q('chart').innerHTML=chart(d.m50,d.m75);
-		// Lo elegido viaja con la solicitud de proyección (campos ocultos del formulario).
-		var set=function(n,v){var i=root.querySelector('.mis-est__form [name="'+n+'"]');if(i)i.value=v;};
-		set('est-zone',f.elements.zone.options[f.elements.zone.selectedIndex].text);set('est-type',f.elements.type.options[f.elements.type.selectedIndex].text);set('est-beds',band);
-		set('est-result',(d.low===null?'':eur(d.low)+' / ')+eur(d.mid)+' / '+eur(d.high));
-	}
-	root.querySelector('.mis-est__seg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;band=b.dataset.b;b.parentNode.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});render();});
-	f.addEventListener('change',render);
-	var rw=0;addEventListener('resize',function(){clearTimeout(rw);rw=setTimeout(render,150);});
-	render();
+	if(!root||!window.fetch)return;
+	var C=JSON.parse(root.dataset.est),f=root.querySelector('form'),b=f.querySelector('button[type=submit]'),err=f.querySelector('.mis-est__err'),label=b.textContent;
+	f.addEventListener('submit',function(e){
+		e.preventDefault();err.hidden=true;
+		f.querySelectorAll('[aria-invalid]').forEach(function(x){x.removeAttribute('aria-invalid');});
+		var bad=[].filter.call(f.querySelectorAll('[required]'),function(x){return !x.checkValidity();});
+		if(bad.length){bad.forEach(function(x){x.setAttribute('aria-invalid','true');});bad[0].focus();err.textContent=C.form;err.hidden=false;return;}
+		b.disabled=true;b.textContent=C.sending;
+		fetch(C.url,{method:'POST',headers:{'Accept':'application/json'},body:new FormData(f)}).then(function(r){return r.json().then(function(j){return {ok:r.ok,status:r.status,j:j};});}).then(function(r){
+			if(r.ok){f.hidden=true;var ok=root.querySelector('.mis-est__ok');ok.hidden=false;
+				if(r.j.mock_token){var a=document.createElement('a');a.href=C.report;a.className='mis-link-action';a.textContent=C.local;ok.appendChild(a);}
+				ok.scrollIntoView({block:'center',behavior:'smooth'});return;}
+			(r.j.fields||[]).forEach(function(n){var x=f.elements[n];if(x&&x.setAttribute)x.setAttribute('aria-invalid','true');});
+			err.textContent=r.status===429?C.rate:(r.status===422?C.form:C.err);err.hidden=false;b.disabled=false;b.textContent=label;
+		}).catch(function(){err.textContent=C.err;err.hidden=false;b.disabled=false;b.textContent=label;});
+	});
 })(document.currentScript.previousElementSibling);
 </script>
 		<?php
 		return (string) ob_get_clean();
 	}
 );
+
+// ------------------------------------------------------------------ envío a marOS
+
+add_action(
+	'rest_api_init',
+	static function () {
+		register_rest_route(
+			'mis/v1',
+			'/owner-estimates',
+			array(
+				'methods'             => 'POST',
+				'permission_callback' => '__return_true',
+				'callback'            => 'mis_est_enviar',
+			)
+		);
+	}
+);
+
+/** Sal de los hashes de IP y email para los límites: la de WordPress, nunca la IP en claro. */
+function mis_est_hash( string $v ): string {
+	return hash_hmac( 'sha256', strtolower( trim( $v ) ), wp_salt( 'nonce' ) );
+}
+
+/** Suma uno al contador y dice si se pasó del límite. */
+function mis_est_limite( string $key, int $max, int $ttl ): bool {
+	$n = (int) get_transient( $key );
+	if ( $n >= $max ) {
+		return true;
+	}
+	set_transient( $key, $n + 1, $ttl );
+	return false;
+}
+
+function mis_est_respuesta( WP_REST_Request $req, int $status, array $data ) {
+	// Sin JavaScript el formulario se envía normal: se vuelve a la página con el resultado.
+	if ( false === strpos( (string) $req->get_header( 'accept' ), 'application/json' ) ) {
+		$es   = 'es' === $req->get_param( 'lang' );
+		$back = add_query_arg( 'estimacion', $status < 300 ? 'enviada' : 'error', mis_est_owners_url( $es ) ) . '#' . ( $es ? 'estimador' : 'estimator' );
+		return new WP_REST_Response( null, 303, array( 'Location' => $back ) );
+	}
+	return new WP_REST_Response( $data, $status );
+}
+
+function mis_est_enviar( WP_REST_Request $req ) {
+	$p = $req->get_params();
+	if ( '' !== trim( (string) ( $p['website'] ?? '' ) ) ) {
+		return mis_est_respuesta( $req, 202, array( 'status' => 'received' ) ); // Bot: como si nada.
+	}
+	$ip = (string) ( $_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	if ( mis_est_limite( 'mis_est_ip_' . substr( mis_est_hash( $ip ), 0, 32 ), 5, HOUR_IN_SECONDS ) ) {
+		return mis_est_respuesta( $req, 429, array( 'code' => 'rate_limited' ) );
+	}
+
+	$s      = static fn( string $k, int $max = 200 ): string => mb_substr( sanitize_text_field( (string) ( $p[ $k ] ?? '' ) ), 0, $max );
+	$fields = array();
+	$area   = $s( 'area_key', 40 );
+	$type   = $s( 'property_type', 20 );
+	$use    = $s( 'own_use', 20 );
+	$email  = sanitize_email( (string) ( $p['email'] ?? '' ) );
+	$beds   = (int) ( $p['bedrooms'] ?? -1 );
+	if ( ! isset( mis_est_zonas()[ $area ] ) ) {
+		$fields[] = 'area_key';
+	}
+	if ( ! isset( mis_est_tipos()[ $type ] ) ) {
+		$fields[] = 'property_type';
+	}
+	if ( $beds < 0 || $beds > 10 ) {
+		$fields[] = 'bedrooms';
+	}
+	if ( ! isset( mis_est_usos()[ $use ] ) ) {
+		$fields[] = 'own_use';
+	}
+	if ( '' === $s( 'name', 120 ) ) {
+		$fields[] = 'name';
+	}
+	if ( ! is_email( $email ) ) {
+		$fields[] = 'email';
+	}
+	if ( empty( $p['consent'] ) ) {
+		$fields[] = 'consent';
+	}
+	if ( 'other' === $area && '' === $s( 'address' ) ) {
+		$fields[] = 'address';
+	}
+	if ( $fields ) {
+		return mis_est_respuesta( $req, 422, array( 'code' => 'invalid', 'fields' => $fields ) );
+	}
+
+	if ( defined( 'MIS_TURNSTILE_SECRET' ) && '' !== (string) MIS_TURNSTILE_SECRET ) {
+		$check = wp_remote_post(
+			'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+			array( 'timeout' => 10, 'body' => array( 'secret' => MIS_TURNSTILE_SECRET, 'response' => (string) ( $p['cf-turnstile-response'] ?? '' ), 'remoteip' => $ip ) )
+		);
+		$ok = ! is_wp_error( $check ) && ! empty( json_decode( wp_remote_retrieve_body( $check ), true )['success'] );
+		if ( ! $ok ) {
+			return mis_est_respuesta( $req, 422, array( 'code' => 'turnstile', 'fields' => array() ) );
+		}
+	}
+	if ( mis_est_limite( 'mis_est_em_' . substr( mis_est_hash( $email ), 0, 32 ), 3, DAY_IN_SECONDS ) ) {
+		return mis_est_respuesta( $req, 429, array( 'code' => 'rate_limited' ) );
+	}
+	if ( ! class_exists( 'Maros_Client' ) ) {
+		return mis_est_respuesta( $req, 503, array( 'code' => 'unavailable' ) );
+	}
+
+	$request_id = wp_generate_uuid4();
+	$body       = array(
+		'request_id'     => $request_id,
+		'lang'           => 'es' === ( $p['lang'] ?? '' ) ? 'es' : 'en',
+		'area_key'       => $area,
+		'address'        => $s( 'address' ),
+		'property_type'  => $type,
+		'bedrooms'       => $beds,
+		'pool'           => isset( $p['pool'] ) ? '1' === (string) $p['pool'] : null,
+		'own_use'        => $use,
+		'name'           => $s( 'name', 120 ),
+		'email'          => $email,
+		'phone'          => $s( 'phone', 40 ),
+		'consent'        => array( 'accepted_at' => gmdate( 'c' ), 'text_version' => MIS_EST_CONSENT_VERSION ),
+		'source'         => 'web',
+		'client_ip_hash' => mis_est_hash( $ip ),
+	);
+	$res = Maros_Client::post_json( '/owner-estimates', $body, $request_id );
+	if ( is_wp_error( $res ) ) {
+		if ( class_exists( 'Maros_Log' ) ) {
+			Maros_Log::error( 'Estimación de propietario: ' . $res->get_error_message() );
+		}
+		return mis_est_respuesta( $req, 502, array( 'code' => 'maros_unavailable' ) );
+	}
+	if ( in_array( $res['status'], array( 200, 201, 202 ), true ) ) {
+		$out = array( 'status' => 'received' );
+		// Solo en local (mock): el enlace del «email» para poder ver el informe de ejemplo.
+		if ( 'mock' === Maros_Client::env() && ! empty( $res['body']['mock_token'] ) ) {
+			$out['mock_token'] = (string) $res['body']['mock_token'];
+		}
+		return mis_est_respuesta( $req, 202, $out );
+	}
+	if ( 429 === $res['status'] ) {
+		return mis_est_respuesta( $req, 429, array( 'code' => 'rate_limited' ) );
+	}
+	if ( 422 === $res['status'] ) {
+		return mis_est_respuesta( $req, 422, array( 'code' => 'invalid', 'fields' => (array) ( $res['body']['error']['fields'] ?? array() ) ) );
+	}
+	return mis_est_respuesta( $req, 502, array( 'code' => 'maros_error' ) );
+}

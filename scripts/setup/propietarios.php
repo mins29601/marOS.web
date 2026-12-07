@@ -12,8 +12,8 @@
  * ejemplo de contenido-inicial.php. Para reescribirla: `… propietarios.php forzar`.
  *
  * Criterios (docs/guia-editorial.md de marOS.content): sin cifras de ingresos, ocupación ni
- * rentabilidad en el texto; las de la calculadora son una estimación de mercado y la página lo
- * dice. El porcentaje de gestión no se publica (P2). La pregunta del preaviso queda fuera hasta
+ * rentabilidad en la página; las de la estimación solo se ven en el informe privado que llega por
+ * email, como estimación de mercado y no como promesa. El porcentaje de gestión no se publica (P2). La pregunta del preaviso queda fuera hasta
  * que Julio confirme que se publica.
  *
  * @package MarbellaInStyle
@@ -51,28 +51,6 @@ $mis_own_forms = array(
 		. "[acceptance privacy] Acepto la política de privacidad [/acceptance]\n[submit \"Enviar\"]",
 		'Propietario: [your-type] en [your-location]',
 	),
-	// Proyección detallada de la calculadora: sustituye a la primera llamada (spec 070). Los campos
-	// ocultos los rellena la calculadora con lo elegido.
-	'proyeccion-en' => array(
-		'Income projection (EN)',
-		"<label>Address or development [text* your-location autocomplete:street-address]</label>\n"
-		. "<div class=\"mis-form-2\"><label>Name [text* your-name autocomplete:name]</label>\n<label>Phone [tel* your-phone autocomplete:tel]</label></div>\n"
-		. "<label>Email [email* your-email autocomplete:email]</label>\n"
-		. "<label>How do you use the home? [select your-use include_blank \"I don't use it\" \"A few weeks a year\" \"The summer months\" \"Not sure yet\"]</label>\n"
-		. "[hidden est-zone][hidden est-type][hidden est-beds][hidden est-result]\n"
-		. "[acceptance privacy] I accept the privacy policy [/acceptance]\n[submit \"Request my projection\"]",
-		'Income projection: [est-type], [est-beds] bedrooms, [est-zone]',
-	),
-	'proyeccion-es' => array(
-		'Proyección de ingresos (ES)',
-		"<label>Dirección o urbanización [text* your-location autocomplete:street-address]</label>\n"
-		. "<div class=\"mis-form-2\"><label>Nombre [text* your-name autocomplete:name]</label>\n<label>Teléfono [tel* your-phone autocomplete:tel]</label></div>\n"
-		. "<label>Email [email* your-email autocomplete:email]</label>\n"
-		. "<label>¿Cómo usas la casa? [select your-use include_blank \"No la uso\" \"Algunas semanas al año\" \"Los meses de verano\" \"Aún no lo sé\"]</label>\n"
-		. "[hidden est-zone][hidden est-type][hidden est-beds][hidden est-result]\n"
-		. "[acceptance privacy] Acepto la política de privacidad [/acceptance]\n[submit \"Pedir mi proyección\"]",
-		'Proyección de ingresos: [est-type], [est-beds] dormitorios, [est-zone]',
-	),
 );
 foreach ( $mis_own_forms as $mis_slug => $mis_f ) {
 	if ( get_posts( array( 'post_type' => 'wpcf7_contact_form', 'name' => $mis_slug, 'numberposts' => 1, 'lang' => '' ) ) ) {
@@ -86,9 +64,7 @@ foreach ( $mis_own_forms as $mis_slug => $mis_f ) {
 				$mis_form->prop( 'mail' ),
 				array(
 					'subject' => $mis_f[2],
-					'body'    => str_starts_with( $mis_slug, 'proyeccion' )
-						? "[your-name] <[your-email]> [your-phone]\n\n[your-location]\n[your-use]\n\nCalculadora: [est-zone] · [est-type] · [est-beds]\nBajo / medio / alto: [est-result]\n\n[_url]"
-						: "[your-name] <[your-email]> [your-phone]\n\n[your-location] · [your-type] · [your-bedrooms]\n[your-need]\n\n[your-message]\n\n[_url]",
+					'body'    => "[your-name] <[your-email]> [your-phone]\n\n[your-location] · [your-type] · [your-bedrooms]\n[your-need]\n\n[your-message]\n\n[_url]",
 				)
 			),
 		)
@@ -192,7 +168,7 @@ $mis_own = array(
 		'btn_talk'  => 'Tell us about your home',
 		'est_eb'    => 'Income estimate',
 		'est_h2'    => 'What could your home earn?',
-		'est_lead'  => 'Choose the type of home, the bedrooms and the area to see a range based on market data for comparable holiday rentals.',
+		'est_lead'  => 'Tell us about your home and we will email you a private link to an estimate based on market data for comparable holiday rentals nearby.',
 		'est_note'  => 'This is an estimate based on market data for comparable holiday rentals, not a forecast or a promise of income. What a home earns depends on its condition, its location, the season and the dates you keep for yourself.',
 		'what_eb'   => 'Holiday rental management',
 		'what_h2'   => 'What we do for your home',
@@ -257,7 +233,7 @@ $mis_own = array(
 		'btn_talk'  => 'Cuéntanos sobre tu casa',
 		'est_eb'    => 'Estimación de ingresos',
 		'est_h2'    => '¿Cuánto podría generar tu casa?',
-		'est_lead'  => 'Elige el tipo de casa, los dormitorios y la zona para ver un rango basado en datos de mercado de alquileres vacacionales comparables.',
+		'est_lead'  => 'Cuéntanos cómo es tu casa y te enviamos por email un enlace privado a una estimación con datos de mercado de alquileres vacacionales comparables de la zona.',
 		'est_note'  => 'Es una estimación con datos de mercado de alquileres vacacionales comparables, no una previsión ni una promesa de ingresos. Lo que genera una casa depende de su estado, su ubicación, la temporada y las fechas que reserves para ti.',
 		'what_eb'   => 'Gestión de alquiler vacacional',
 		'what_h2'   => 'Qué hacemos por tu casa',

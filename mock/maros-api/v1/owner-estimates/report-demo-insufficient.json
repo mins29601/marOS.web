@@ -1,0 +1,15 @@
+{
+	"lang": "en",
+	"status": "insufficient",
+	"created_at": "2026-12-07T09:00:00+01:00",
+	"expires_at": "2027-01-06T09:00:00+01:00",
+	"data_date": "2026-12-01",
+	"request": { "area_label": "Somewhere else", "address": "Cortijo near Ronda", "property_type": "villa", "bedrooms": 8, "pool": true },
+	"scenarios": null,
+	"occupancy": null,
+	"best_month": null,
+	"listings": 3,
+	"monthly": null,
+	"actions": { "registered": false, "booking_url": null },
+	"_mock": "Ejemplo local de un informe sin datos suficientes."
+}

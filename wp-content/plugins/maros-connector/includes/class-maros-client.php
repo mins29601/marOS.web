@@ -290,6 +290,64 @@ class Maros_Client {
 		return array( 'status' => (int) wp_remote_retrieve_response_code( $response ), 'body' => is_array( $data ) ? $data : array() );
 	}
 
+	/**
+	 * POST con cuerpo JSON a la API v1 (informe de ingresos para propietarios, spec 070 de marOS).
+	 * Un solo intento: marOS no duplica con la misma Idempotency-Key.
+	 *
+	 * @return array{status:int,body:array}|WP_Error Respuesta de marOS (también 4xx, con su error).
+	 */
+	public static function post_json( string $path, array $body, string $idempotency_key = '' ) {
+		$ok = self::check_config();
+		if ( is_wp_error( $ok ) ) {
+			return $ok;
+		}
+		if ( 'mock' === self::env() ) {
+			return self::post_mock( $path, $body );
+		}
+		$headers = array(
+			'Authorization' => 'Bearer ' . MAROS_API_KEY,
+			'Accept'        => 'application/json',
+			'Content-Type'  => 'application/json',
+		);
+		if ( '' !== $idempotency_key ) {
+			$headers['Idempotency-Key'] = $idempotency_key;
+		}
+		$response = wp_remote_post(
+			self::base() . '/v1' . $path,
+			array(
+				'timeout'     => 20,
+				'redirection' => 0,
+				'user-agent'  => 'marOS-Connector/' . MAROS_CONNECTOR_VERSION . '; ' . wp_parse_url( home_url(), PHP_URL_HOST ),
+				'headers'     => $headers,
+				'body'        => wp_json_encode( $body ),
+			)
+		);
+		if ( is_wp_error( $response ) ) {
+			return new WP_Error( 'maros_http', sprintf( 'marOS no responde en %s: %s', $path, $response->get_error_message() ) );
+		}
+		$data = json_decode( wp_remote_retrieve_body( $response ), true );
+		return array( 'status' => (int) wp_remote_retrieve_response_code( $response ), 'body' => is_array( $data ) ? $data : array() );
+	}
+
+	/** Informe de ingresos con acceso por email: el token, solo con caracteres de URL seguros. */
+	public static function safe_token( string $token ): string {
+		return preg_match( '/^[A-Za-z0-9_\-]{4,128}$/', $token ) ? $token : '';
+	}
+
+	/** Respuestas de ejemplo para el informe de propietarios en local (sin red). */
+	private static function post_mock( string $path, array $body ): array {
+		if ( '/owner-estimates' === $path ) {
+			// En local no hay email: el «enlace» es el informe de ejemplo.
+			return array( 'status' => 202, 'body' => array( 'status' => 'received', 'mock_token' => 'demo' ) );
+		}
+		if ( preg_match( '#^/owner-estimates/report/([A-Za-z0-9_\-]+)/(register|opened)$#', $path, $m ) ) {
+			return 'register' === $m[2]
+				? array( 'status' => 201, 'body' => array( 'status' => 'registered' ) )
+				: array( 'status' => 204, 'body' => array() );
+		}
+		return array( 'status' => 404, 'body' => array( 'error' => array( 'code' => 'not_simulated' ) ) );
+	}
+
 	public static function safe_id( string $id ): string {
 		return preg_match( '/^[A-Za-z0-9_\-]{1,80}$/', $id ) ? $id : '';
 	}
@@ -313,6 +371,10 @@ class Maros_Client {
 				return new WP_Error( 'maros_not_found', 'Propiedad no encontrada: ' . $m[1], array( 'status' => 404 ) );
 			}
 			return mis_maros_mock_calendar( $m[1] );
+		}
+		// Informe de propietarios: «demo» y «demo-insufficient» son los dos ejemplos; otro token, caducado.
+		if ( preg_match( '#^/owner-estimates/report/([A-Za-z0-9_\-]+)$#', $path, $m ) ) {
+			return mis_maros_mock_read( 'v1/owner-estimates/report-' . $m[1] . '.json' ) ?? new WP_Error( 'maros_gone', 'Enlace caducado', array( 'status' => 410 ) );
 		}
 		if ( preg_match( '#^/catalog/properties/([a-z0-9\-]+)$#', $path, $m ) ) {
 			return mis_maros_mock_read( 'v1/properties/' . $m[1] . '.json' ) ?? new WP_Error( 'maros_not_found', 'Propiedad no encontrada: ' . $m[1], array( 'status' => 404 ) );

@@ -1,0 +1,22 @@
+{
+	"lang": "en",
+	"status": "ok",
+	"created_at": "2026-12-07T09:00:00+01:00",
+	"expires_at": "2027-01-06T09:00:00+01:00",
+	"data_date": "2026-12-01",
+	"request": { "area_label": "New Golden Mile and Estepona", "address": "", "property_type": "villa", "bedrooms": 4, "pool": true },
+	"scenarios": {
+		"low": { "annual": 50000, "adr": 250 },
+		"mid": { "annual": 110000, "adr": 500 },
+		"high": { "annual": 170000, "adr": 725 }
+	},
+	"occupancy": 65,
+	"best_month": 7,
+	"listings": 48,
+	"monthly": {
+		"mid": [3100, 5100, 5000, 9500, 11200, 13100, 18600, 18000, 10100, 7900, 2800, 4000],
+		"high": [5800, 8900, 8900, 14700, 16300, 18700, 25200, 26700, 14000, 11900, 9000, 9300]
+	},
+	"actions": { "registered": false, "booking_url": null },
+	"_mock": "Ejemplo local con las cifras del prototipo de la spec 070 (New Golden Mile y Estepona, villa, 3-4 dormitorios). No es un informe real."
+}

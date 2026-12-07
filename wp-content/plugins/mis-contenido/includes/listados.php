@@ -150,6 +150,8 @@ add_shortcode(
 		if ( '' === $t['title'] ) {
 			$t['title'] = get_the_title( $page );
 		}
+		// Otra página puede cambiar los textos (el informe de propietarios, estimador-informe.php).
+		$t = (array) apply_filters( 'mis_portada_textos', $t, $clave );
 		$attr = array( 'class' => 'mis-zona-cover__img', 'fetchpriority' => 'high', 'sizes' => '100vw', 'alt' => '' );
 		$img  = '';
 		if ( has_post_thumbnail( $page ) ) {
