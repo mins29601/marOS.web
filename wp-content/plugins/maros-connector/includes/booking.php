@@ -43,10 +43,13 @@ final class Maros_Booking {
 
 	/**
 	 * ¿«Reservar» abre la solicitud de reserva? Sí fuera de producción; en producción, cuando se
-	 * apruebe (add_filter( 'maros_booking_requests', '__return_true' )).
+	 * active con define( 'MAROS_BOOKING_REQUESTS', true ) en wp-config.php (decisión T52) o con
+	 * add_filter( 'maros_booking_requests', '__return_true' ).
 	 */
 	public static function requests_enabled(): bool {
-		return (bool) apply_filters( 'maros_booking_requests', 'production' !== Maros_Client::env() );
+		$default = 'production' !== Maros_Client::env()
+			|| ( defined( 'MAROS_BOOKING_REQUESTS' ) && MAROS_BOOKING_REQUESTS );
+		return (bool) apply_filters( 'maros_booking_requests', $default );
 	}
 
 	public static function init(): void {

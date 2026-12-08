@@ -14,6 +14,7 @@
 #   HTACCESS                    plantilla, p. ej. config/htaccess/staging.htaccess
 #   GITHUB_SHA                  commit que se despliega
 #   MIS_PHP                     opcional: binario de PHP 8 en el servidor (si no, se busca)
+#   BACKUP_DB                   1 = copia de la base antes de activar (producción; se guardan 10)
 set -euo pipefail
 
 : "${SSH_HOST:?}" "${SSH_USER:?}" "${WP_PATH:?}" "${MIS_PATH:?}" "${HTACCESS:?}"
@@ -70,9 +71,17 @@ echo "→ Activando ($DEPLOY_MODE)"
 	cat "$(dirname "$0")/remote/php-bin.sh"
 	cat <<'REMOTE_SCRIPT'
 set -euo pipefail
-WP="$HOME/$1"; MIS="$HOME/$2"; SHORT="$3"; MODE="$4"
+WP="$HOME/$1"; MIS="$HOME/$2"; SHORT="$3"; MODE="$4"; BACKUP="${5:-0}"
 REL="$MIS/releases/$SHORT"
 test -f "$WP/wp-config.php" || { echo "✗ No hay WordPress en $WP (falta el arranque)"; exit 1; }
+
+if [[ "$BACKUP" == "1" ]] && "$PHPBIN" "$WPCLI" --path="$WP" core is-installed 2>/dev/null; then
+	mkdir -p "$MIS/backups"
+	f="$MIS/backups/$(date +%Y%m%d-%H%M%S)-antes-de-$SHORT.sql.gz"
+	"$PHPBIN" "$WPCLI" --path="$WP" db export - --single-transaction --quiet | gzip -6 > "$f"
+	ls -1t "$MIS"/backups/*.sql.gz | tail -n +11 | xargs -r rm -f
+	echo "→ Copia de la base en ${f#$HOME/}"
+fi
 
 if [[ "$MODE" != "copy" ]]; then
 	ln -sfn "$REL" "$MIS/current.new" && mv -Tf "$MIS/current.new" "$MIS/current"
@@ -142,4 +151,4 @@ fi
 ls -1dt "$MIS"/releases/*/ | tail -n +6 | xargs -r rm -rf
 echo "✓ Versión $SHORT activa en $WP"
 REMOTE_SCRIPT
-} | "${SSH[@]}" "bash -s -- $(printf '%q ' "$WP_PATH" "$MIS_PATH" "$SHORT" "$DEPLOY_MODE")"
+} | "${SSH[@]}" "bash -s -- $(printf '%q ' "$WP_PATH" "$MIS_PATH" "$SHORT" "$DEPLOY_MODE" "${BACKUP_DB:-0}")"
