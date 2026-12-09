@@ -1,0 +1,18 @@
+# Producción en IONOS (www.privatevillacollection.com hasta el lanzamiento). scripts/deploy.sh lo
+# pone al principio del .htaccess del servidor, entre las marcas MIS, sin tocar el bloque que
+# gestiona WordPress. Spec 001, plan («Cómo se gestionan producción y pruebas»).
+# El noindex de producción, si hace falta, lo pone el mu-plugin mis-entorno (MIS_NOINDEX).
+
+# 1. Solo se entra a través de Cloudflare. Cloudflare añade la cabecera secreta X-MIS-Origin
+#    (Transform Rule) y aquí se exige; quien llame al servidor de IONOS directamente recibe 403.
+#    scripts/deploy.sh sustituye la línea de abajo con el valor de ORIGIN_SECRET.
+#MIS_CLOUDFLARE_ONLY
+
+# 2. Ficheros que nunca se sirven.
+<FilesMatch "^(wp-config\.php|readme\.html|license\.txt|\.env.*|composer\.(json|lock))$">
+	Require all denied
+</FilesMatch>
+<IfModule mod_rewrite.c>
+	RewriteEngine On
+	RewriteRule ^xmlrpc\.php$ - [F,L]
+</IfModule>

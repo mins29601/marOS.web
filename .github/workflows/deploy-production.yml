@@ -1,0 +1,70 @@
+# Despliegue a PRODUCCIÓN (IONOS), solo a mano y con la aprobación de Julio (revisor obligatorio
+# del environment «production»). Despliega el mismo código que ya está en pruebas: por defecto
+# el último commit de main. Antes de activar guarda una copia de la base (las 10 últimas).
+# Spec 001 (plan, «Cómo se gestionan producción y pruebas»); runbook produccion-ionos.
+name: Deploy producción
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Rama o commit a desplegar (vacío = el último de main)"
+        required: false
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    steps:
+      - name: ¿Entorno configurado?
+        run: |
+          if [ -z "${{ vars.SSH_HOST }}" ] || [ -z "${{ vars.WP_PATH }}" ]; then
+            echo "::error::El environment «production» aún no está configurado (runbook produccion-ionos, paso 5)."; exit 1; fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || 'main' }}
+
+      - name: Clave SSH de IONOS
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Desplegar
+        env:
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          SSH_USER: ${{ vars.SSH_USER }}
+          SSH_PORT: ${{ vars.SSH_PORT || '22' }}
+          MIS_PHP: ${{ vars.MIS_PHP }}
+          WP_PATH: ${{ vars.WP_PATH }}
+          MIS_PATH: ${{ vars.MIS_PATH }}
+          DEPLOY_MODE: ${{ vars.DEPLOY_MODE || 'copy' }}
+          ORIGIN_SECRET: ${{ secrets.ORIGIN_SECRET }}
+          HTACCESS: config/htaccess/production.htaccess
+          BACKUP_DB: "1"
+        run: GITHUB_SHA="$(git rev-parse HEAD)" scripts/deploy.sh
+
+      - name: Comprobar (smoke)
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          # Mientras el dominio sea temporal: noindex (MIS_NOINDEX en wp-config). Access: según
+          # la variable ACCESS del environment (1 = solo el equipo, decisión T54; 0 = pública).
+          EXPECT_NOINDEX: ${{ vars.EXPECT_NOINDEX || '1' }}
+          EXPECT_ACCESS: ${{ vars.ACCESS || '1' }}
+        run: scripts/smoke.sh
+
+      - name: Resumen
+        if: always()
+        run: |
+          echo "### Producción: ${{ vars.SITE_URL }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit desplegado: \`$(git rev-parse --short=12 HEAD)\`" >> "$GITHUB_STEP_SUMMARY"

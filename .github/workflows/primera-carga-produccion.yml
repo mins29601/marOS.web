@@ -1,0 +1,72 @@
+# Primera carga de PRODUCCIÓN desde PRUEBAS (a mano, una vez): copia WordPress, plugins, base de
+# datos y fotos de pruebas a la carpeta de producción del mismo webspace, cambia las URLs al
+# dominio de producción y despliega el código de main. Pruebas no se toca.
+# Se niega si producción ya tiene WordPress, salvo con «forzar» (y entonces guarda antes una copia).
+# Julio, 08-12-2026: «que sea accesible ahora en privatevillacollection.com». Runbook produccion-ionos, paso 6.
+name: Primera carga de producción
+
+on:
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Sustituir una producción que ya tenga WordPress (se guarda antes una copia de su base)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  cargar:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    env:
+      SSH_HOST: ${{ vars.SSH_HOST }}
+      SSH_USER: ${{ vars.SSH_USER }}
+      SSH_PORT: ${{ vars.SSH_PORT || '22' }}
+      MIS_PHP: ${{ vars.MIS_PHP }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Clave SSH de IONOS
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Copiar pruebas a producción
+        env:
+          STAGING_WP_PATH: ${{ vars.STAGING_WP_PATH || 'marbellainstyle/staging' }}
+          STAGING_URL: ${{ vars.STAGING_URL || 'https://staging.privatevillacollection.com' }}
+          WP_PATH: ${{ vars.WP_PATH }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          FORZAR: ${{ inputs.forzar && '1' || '0' }}
+        run: |
+          set -o pipefail
+          { printf 'MIS_PHP=%q\n' "$MIS_PHP"; cat scripts/remote/php-bin.sh scripts/remote/primera-carga-produccion.sh; } \
+            | ssh -p "$SSH_PORT" -o BatchMode=yes "$SSH_USER@$SSH_HOST" \
+              "bash -s -- $(printf '%q ' "$STAGING_WP_PATH" "$WP_PATH" "$STAGING_URL" "$SITE_URL" "$FORZAR")"
+
+      - name: Código de main
+        env:
+          WP_PATH: ${{ vars.WP_PATH }}
+          MIS_PATH: ${{ vars.MIS_PATH }}
+          DEPLOY_MODE: ${{ vars.DEPLOY_MODE || 'copy' }}
+          ORIGIN_SECRET: ${{ secrets.ORIGIN_SECRET }}
+          HTACCESS: config/htaccess/production.htaccess
+        run: GITHUB_SHA="$(git rev-parse HEAD)" scripts/deploy.sh
+
+      - name: Comprobar (smoke)
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          EXPECT_NOINDEX: ${{ vars.EXPECT_NOINDEX || '1' }}
+          EXPECT_ACCESS: ${{ vars.ACCESS || '1' }}
+        run: scripts/smoke.sh
