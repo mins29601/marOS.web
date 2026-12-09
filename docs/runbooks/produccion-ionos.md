@@ -13,7 +13,7 @@ Leyenda: **[Tú]** lo haces en un panel · **[Claude]** ya está en el repo o lo
 | | Pruebas | Producción |
 |---|---|---|
 | URL | `staging.privatevillacollection.com` | `www.privatevillacollection.com` (el dominio sin `www` redirige) |
-| Quién entra | equipo (Access) | según la decisión de Julio: pública, o el equipo con Access hasta el lanzamiento |
+| Quién entra | equipo (Access) | equipo (Access) hasta el lanzamiento (Julio, 09-12-2026, T54) |
 | Buscadores | noindex | noindex mientras el dominio sea temporal (`MIS_NOINDEX` en `wp-config.php`) |
 | Correo de WordPress | bloqueado | **sale de verdad** (huéspedes, propietarios) |
 | marOS | pruebas | **producción** |
@@ -51,9 +51,9 @@ página de aparcamiento de IONOS, no se pierde nada.
 3. **Rules → Transform Rules → Modify Request Header** → editar la regla «MIS origen»: que se
    aplique también cuando *Hostname* es `www.privatevillacollection.com` (mismo secreto
    `X-MIS-Origin`). Sin esto, producción da 403.
-4. Solo si eliges «solo el equipo»: Zero Trust → Access → Applications → añadir
-   `www.privatevillacollection.com` a la aplicación «MIS pruebas» (o una nueva «MIS producción»
-   con las mismas dos políticas).
+4. **Access** (solo el equipo hasta el lanzamiento, T54): Zero Trust → Access → Applications →
+   añadir `www.privatevillacollection.com` y `privatevillacollection.com` a la aplicación «MIS
+   pruebas» (o una nueva «MIS producción» con las mismas dos políticas: Equipo y GitHub).
 5. La segunda capa de noindex de Cloudflare (paso 5.6 de pruebas) **no** se pone en producción:
    el noindex de producción lo controla `MIS_NOINDEX` y se quita en el lanzamiento.
 
@@ -83,14 +83,15 @@ GitHub → `mins29601/marOS.web` → Settings → Environments → **New environ
 | `WP_PATH` | `marbellainstyle/production` |
 | `MIS_PATH` | `mis/production` |
 | `SITE_URL` | `https://www.privatevillacollection.com` |
-| `ACCESS` | `0` si es pública, `1` si es solo el equipo |
+| `ACCESS` | `1` (solo el equipo; `0` el día que se abra al público) |
 | `EXPECT_NOINDEX` | `1` mientras el dominio sea temporal |
 
 `SSH_HOST`, `SSH_USER`, `SSH_PORT`, `MIS_PHP` y `DEPLOY_MODE`: iguales que en `staging`.
 
 **Secretos**: `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` y `ORIGIN_SECRET` iguales que en `staging`
 (es el mismo servidor y la misma regla de Cloudflare). `CF_ACCESS_CLIENT_ID` y
-`CF_ACCESS_CLIENT_SECRET` solo si eliges «solo el equipo».
+`CF_ACCESS_CLIENT_SECRET` también iguales (el token «github-smoke», si va en la misma aplicación
+de Access o en su política GitHub).
 
 ## 6. Primera carga · [Claude] (o tú: un botón), 10 min
 

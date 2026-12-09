@@ -68,5 +68,5 @@ jobs:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           EXPECT_NOINDEX: ${{ vars.EXPECT_NOINDEX || '1' }}
-          EXPECT_ACCESS: ${{ vars.ACCESS || '0' }}
+          EXPECT_ACCESS: ${{ vars.ACCESS || '1' }}
         run: scripts/smoke.sh

@@ -58,9 +58,9 @@ jobs:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           # Mientras el dominio sea temporal: noindex (MIS_NOINDEX en wp-config). Access: según
-          # la variable ACCESS del environment (1 = solo el equipo, 0 = pública).
+          # la variable ACCESS del environment (1 = solo el equipo, decisión T54; 0 = pública).
           EXPECT_NOINDEX: ${{ vars.EXPECT_NOINDEX || '1' }}
-          EXPECT_ACCESS: ${{ vars.ACCESS || '0' }}
+          EXPECT_ACCESS: ${{ vars.ACCESS || '1' }}
         run: scripts/smoke.sh
 
       - name: Resumen
