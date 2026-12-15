@@ -13,8 +13,8 @@
 - [S2] Inventario y menú actual de la web ([spec 002, research](../002-migracion-web/research.md), R5).
 - [S3] Modelo de contenido ([spec 004](../004-modelo-contenido/spec.md)): propiedades, tours,
   servicios, zonas, blog.
-- [S4] Decisiones: inglés y español; propiedades en una base genérica (`/stay/` en inglés, decidido el 13/11; `/es/vft/` en español);
-  tours con FareHarbor; reservas de alojamiento con marOS (fase 3; antes, `stay.`).
+- [S4] Decisiones: inglés y español; propiedades en una base genérica (`/stay/` en inglés, decidido el 13/11; `/es/stay/<slug>-es/` en español, Julio 15-12-2026);
+  tours con FareHarbor; reservas de alojamiento con la solicitud de reserva de la web; la web no enlaza a `stay.` (Julio, 15-12-2026).
 
 Mockups: lienzo de diseño «Mockups web Marbella in Style» (https://claude.ai/artifact/L4xhEP5zNB5F9KmJmpBS9W, privado; Julio puede compartirlo desde el menú Compartir). Son esquemas de
 media fidelidad para decidir estructura y contenido, no el diseño visual final.
@@ -42,8 +42,8 @@ paréntesis, en español.
 
 ```text
 Inicio  /  (/es/)
-├── Stay · Alquileres            /stay/            (/es/vft/)
-│   ├── Ficha de propiedad       /stay/<slug>/     (/es/vft/<slug>/)
+├── Stay · Alquileres            /stay/            (/es/stay/)
+│   ├── Ficha de propiedad       /stay/<slug>/     (/es/stay/<slug>-es/)
 │   └── Resultados de búsqueda   /stay/?checkin=…  (mismo listado con filtros)
 ├── Areas · Zonas                /areas/          (/es/zonas/)
 │   └── Zona                     /areas/<slug>/   — propiedades, tours y guía de la zona

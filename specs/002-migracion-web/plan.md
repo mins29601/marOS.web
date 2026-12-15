@@ -2,7 +2,7 @@
 
 **Branch**: `002-migracion-web` | **Date**: 2026-11-11 | **Spec**: [spec.md](./spec.md)
 
-**Estado**: Borrador para revisar con Julio. Todavía sin código.
+**Estado**: Aprobada por Julio el 15-12-2026 («ok», PR 88). Hecho: inventario y mapa de redirecciones (M0.4, borrador de M6.1), Journal, Experiencias, Concierge y Zonas cargados en pruebas. Falta lo marcado *pendiente* abajo.
 
 ## Summary
 
@@ -31,7 +31,7 @@ Leyenda: **[Tú]** · **[Claude]** · **[Juntos]**.
 | # | Quién | Qué |
 |---|---|---|
 | M0.1 | [Tú] | Darme un usuario administrador en la web actual (o exportaciones: WXR de todo, ajustes de WPML) |
-| M0.2 | [Tú] | Dar acceso de lectura a Search Console y GA4 (o exportar 16 meses de páginas con clics, impresiones y sesiones) |
+| M0.2 | [Tú] | *Pendiente.* Exportar Search Console (Páginas, 16 meses; Páginas más enlazadas) y GA4 (Páginas y pantallas, 12 meses) a Drive o al hilo (Julio, 15-12-2026) |
 | M0.3 | [Claude] | Rastreo completo de la web actual en todos los idiomas (también `/es/ /de/ /ru/ /fr/`), con estado, canonical, hreflang y enlaces internos |
 | M0.4 | [Claude] | `redirects/inventario.csv`: cada URL con tipo, idioma, tráfico, enlaces externos y tipo de destino propuesto |
 
@@ -66,7 +66,8 @@ Leyenda: **[Tú]** · **[Claude]** · **[Juntos]**.
 | M4.1 | [Claude] | Script de carga con WP-CLI, idempotente (clave: URL o id antiguo), que enlaza las traducciones en/es en Polylang (`pll_save_post_translations`) y conserva slug, fecha y autor |
 | M4.2 | [Claude] | Las propiedades llegan de marOS (spec 003, o del mock); el script les añade los textos de marketing emparejados en M1.3 |
 | M4.3 | [Claude] | Opiniones (Site Reviews) exportadas e importadas, asignadas a su propiedad, tour o servicio |
-| M4.4 | [Claude] | Menús, pie, páginas legales y formularios recreados (el texto legal lo revisa quien corresponda) |
+| M4.4 | [Claude] | Menús, pie, páginas legales y formularios recreados. *Pendiente*: textos legales de la web actual con los datos de la empresa al día y la política de cancelación de marOS (Julio, 15-12-2026: bastan los actuales); Nosotros, Trabaja con nosotros, Opiniones y Propietarios (PR #83) |
+| M4.5 | [Claude] | *Pendiente.* Quitar los enlaces a `stay.marbellainstyle.com` («Check availability» y reserva sin id de Lodgify): todo va a la solicitud de reserva de la web (FR-007) |
 
 ### M5. Revisión editorial (semana 3–5)
 

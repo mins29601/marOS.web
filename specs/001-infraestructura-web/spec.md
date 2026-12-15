@@ -4,7 +4,9 @@
 
 **Created**: 2026-11-11
 
-**Status**: Borrador. Pruebas lista para montar (código y guía) en `staging.privatevillacollection.com`.
+**Status**: Aprobada por Julio el 15-12-2026 («ok», PR 88). Pruebas montada en `staging.privatevillacollection.com`;
+producción se monta en `www.privatevillacollection.com`, cerrada con Access hasta el lanzamiento. El DNS de
+marbellainstyle.com pasa a Cloudflare en el lanzamiento (US1), no antes (Julio, 8-12-2026).
 
 **Fuentes**:
 
@@ -233,3 +235,18 @@ subdominio y su usuario SSH: producción y pruebas.
   panel los hace Julio con la guía.
 - Forma de entrar en Access: **Google** (cuentas de Workspace) con el código por email como
   alternativa (Julio, 13/11, 13:57).
+
+### Session 2026-12-08 y 2026-12-15 (lanzamiento en www)
+
+- Orden (Julio, 8-12-2026): «quiero primero pasar el dominio www y para eso tiene que estar la web
+  terminada». Ante la propuesta de pasar el DNS a Cloudflare ya, sin cortes, eligió **esperar a terminar la
+  web**: US1 se hace en la preparación del lanzamiento (plan, pasos 0 y 1) y los subdominios de
+  marbellainstyle.com (p. ej. `maros.`) van después.
+- Q3 → **`www.marbellainstyle.com` es el dominio principal** y `marbellainstyle.com` redirige a `www.` con
+  la misma ruta, en un solo salto con el resto de redirecciones (Julio, 15-12-2026: «ok»).
+- Q4 → **Producción se monta antes del lanzamiento en `www.privatevillacollection.com`**, cerrada con
+  Cloudflare Access como pruebas (US2, escenario 2). El día del lanzamiento se le asigna
+  `www.marbellainstyle.com` y se quita Access (Julio, 15-12-2026: «ok»).
+- `stay.marbellainstyle.com` (motor de reservas de Lodgify) **sigue vivo** tras el lanzamiento, y su registro
+  DNS se conserva en la zona, pero **la web nueva no enlaza allí** (Julio, 15-12-2026). Cambia D15.
+

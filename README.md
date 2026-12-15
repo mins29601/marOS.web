@@ -20,8 +20,8 @@ fusionar en `main`. Montaje paso a paso: [docs/runbooks/pruebas-ionos.md](docs/r
 
 | Spec | Estado |
 |---|---|
-| [001 Infraestructura](specs/001-infraestructura-web/spec.md) · [plan](specs/001-infraestructura-web/plan.md) | Borrador |
-| [002 Migración](specs/002-migracion-web/spec.md) · [inventario](specs/002-migracion-web/research.md) · [plan de contenido](specs/002-migracion-web/plan.md) | Borrador |
+| [001 Infraestructura](specs/001-infraestructura-web/spec.md) · [plan](specs/001-infraestructura-web/plan.md) | Aprobada (15-12-2026) |
+| [002 Migración](specs/002-migracion-web/spec.md) · [inventario](specs/002-migracion-web/research.md) · [plan de contenido](specs/002-migracion-web/plan.md) | Aprobada (15-12-2026) |
 | [003 marOS Connector](specs/003-maros-connector/spec.md) · [datos](specs/003-maros-connector/data-model.md) | Borrador |
 | [004 Modelo de contenido](specs/004-modelo-contenido/spec.md) · [campos de tours](specs/004-modelo-contenido/data-model.md) | Borrador |
 | [005 Arquitectura de información y mockups](specs/005-arquitectura-informacion/spec.md) | Borrador |
