@@ -4,8 +4,9 @@
 
 **Created**: 2026-11-11
 
-**Status**: Borrador. Inventario inicial en [research.md](./research.md) y plan de migración de
-contenido en [plan.md](./plan.md).
+**Status**: Pendiente de aprobación (15-12-2026). Inventario inicial en [research.md](./research.md) y plan
+de migración de contenido en [plan.md](./plan.md). Falta cruzar el inventario con Search Console y GA4
+(plan M0.2), que Julio pasa como exportaciones.
 
 **Fuentes**:
 
@@ -85,6 +86,11 @@ marketing se copian de las fichas actuales.
 - **FR-005**: Cada idioma MUST tener `hreflang`, canonical y sitemap propios.
 - **FR-006**: Los datos de seguimiento (GTM, consentimiento) MUST seguir funcionando el día del
   lanzamiento.
+- **FR-007**: La web nueva MUST NOT enlazar a `stay.marbellainstyle.com` (motor de Lodgify): reservar se
+  hace con la solicitud de reserva de la propia web. `stay.` sigue funcionando para los enlaces antiguos.
+- **FR-008**: Las páginas legales (aviso legal, privacidad, términos y condiciones, cookies) MUST llevar
+  el texto de la web actual, con los datos de la empresa al día y la política de cancelación de marOS
+  (spec 075 de marOS); no se publican con el texto provisional.
 
 ## Success Criteria *(mandatory)*
 
@@ -138,11 +144,14 @@ Primera propuesta de correspondencias (287 URLs del sitemap) en
 
 Preguntas que el estudio debe responder con datos de Search Console y del rastreo (plan M0–M1):
 
+> **Estado (15-12-2026)**: las preguntas 1 a 5 están decididas (T39, T40, T41 y la sesión del 15-12-2026).
+> Solo queda abierto qué URLs se conservan, que se decide con los datos de M0–M1.
+
 1. **Decidido (Julio, 12/11): el inglés se queda sin prefijo.** ~~Prefijo de idioma para inglés~~: hoy el inglés va sin prefijo (`/sierra-blanca/`) y el
    español con `/es/`. La propuesta `/en/str/…` pone prefijo a los dos. Ventaja: estructura
    simétrica y clara. Coste: **todas** las URLs inglesas actuales cambian y necesitan 301
    (inglés es el idioma con todo el tráfico). Alternativa: inglés sin prefijo, `/str/<slug>/` y
-   `/es/vft/<slug>/`.
+   `/es/vft/<slug>/` (al final, `/es/stay/<slug>-es/`, T55).
 2. **Decidido (Julio, 13/11): `/stay/` en inglés** (en lugar de `/str/`). ~~Base de alquileres~~: `str`/`vft` (genérico, la URL no cambia si cambia la tipología) frente a
    palabras que la gente busca (`/villas/`, `/rentals/`, `/es/alquiler-vacacional/`). Impacto en
    SEO de la palabra en la URL: pequeño; impacto en confianza y clics: a medir.
@@ -151,4 +160,20 @@ Preguntas que el estudio debe responder con datos de Search Console y del rastre
 5. **Blog**: mantener las entradas en la raíz o moverlas a `/blog/<slug>/`.
 
 Para cada opción: número de URLs que cambian, tráfico afectado y redirecciones necesarias.
+
+### Session 2026-12-15 (respuestas de Julio para el lanzamiento)
+
+- Q4 → **`stay.marbellainstyle.com` se mantiene vivo, pero la web no enlaza allí** («quedará vivo, pero
+  la web no enlaza allí»). Los botones y enlaces que hoy llevan a `stay.` (D15: «Check availability» de
+  la ficha y la reserva sin id de Lodgify) pasan a la solicitud de reserva de la web antes del lanzamiento
+  (FR-007).
+- **URLs en español: se quedan como están construidas** («ok»). Con Polylang gratis las bases de las URLs
+  no se traducen: las fichas en español son `/es/stay/<slug>-es/` (T48), no `/es/vft/<slug>/`. El mapa
+  del sitio (spec 005) se corrige; las URLs actuales en `/es/` del rastreo (M0.3) se redirigen a esas.
+- **Textos legales: los de la web actual bastan** («sí, con los que tenemos ahora es suficiente»), con
+  los datos de la empresa al día y la política de cancelación de marOS (FR-008, plan M4.4). No pasan por
+  un abogado.
+- **Search Console y GA4**: en lugar de dar un usuario, Julio exporta los informes (Search Console:
+  Rendimiento → Páginas, 16 meses, y Enlaces → Páginas más enlazadas; GA4: Páginas y pantallas, 12
+  meses) a Google Drive o al hilo. Con ellos se cierran las 61 filas «revisar» del inventario (M1.1).
 

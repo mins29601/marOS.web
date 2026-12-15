@@ -152,7 +152,7 @@ través del proxy del plugin.
 - **FR-001**: El plugin MUST registrar el tipo de contenido `propiedad` (clave `mis_property`) y
   las taxonomías `tipo-propiedad` (villa, apartamento… según la categoría que dé marOS, nunca
   fijada en el código), `zona` y `equipamiento` (amenities). La URL pública depende del tipo
-  (base genérica sin tipología: `/stay/<slug>/` y `/es/vft/<slug>/`, decisiones T39 y T40;
+  (base genérica sin tipología: `/stay/<slug>/` y `/es/stay/<slug>-es/`, decisiones T39, T40, T48 y T55;
   ver [mapa del sitio](../005-arquitectura-informacion/mapa-del-sitio.md)). Los tours y servicios no son de este
   tipo: ver spec 004. Campos en [data-model.md](./data-model.md).
 - **FR-002**: Los campos operativos MUST ser de solo lectura en el editor y en la REST de

@@ -21,15 +21,17 @@ decisión D6 sigue en estudio), se cambia una constante del script y se vuelven 
 ## 1. Supuestos
 
 - **Inglés sin prefijo de idioma y español en `/es/`** (decisión de Julio, 12/11), como hoy.
-  Alquileres en `/stay/` (Julio, 13/11; antes `/str/`) y `/es/vft/`. Así, 34 URLs actuales (páginas legales,
+  Alquileres en `/stay/` (Julio, 13/11; antes `/str/`) y, en español, `/es/stay/<slug>-es/` (Julio, 15-12-2026). Así, 34 URLs actuales (páginas legales,
   transporte, catering y eventos) **no cambian** y no necesitan redirección.
 - **Dominio final** `https://www.marbellainstyle.com` (hoy el canonical es sin `www`). El dominio
   temporal de la fase 1 no afecta a este mapa.
 - **Idiomas con Polylang** (Julio, 12/11, en lugar de WPML). Polylang deja el idioma por defecto
   sin prefijo y el español en `/es/`, así que el mapa no cambia. Lo único que exige la versión
   **Pro** (o código propio en el plugin de contenido) es traducir las bases de las URLs:
-  `/stay/` ↔ `/es/vft/`, `/services/` ↔ `/es/servicios/`, `/areas/` ↔ `/es/zonas/`. Con Polylang
-  gratis, el español tendría que usar las mismas bases que el inglés (`/es/stay/…`).
+  `/stay/` ↔ `/es/vft/`, `/services/` ↔ `/es/servicios/`, `/areas/` ↔ `/es/zonas/`. **Decidido (Julio,
+  15-12-2026): no se traducen.** Con Polylang gratis el español usa las mismas bases que el inglés
+  (`/es/stay/villa-concha-es/`, con `-es` en el slug, T48). Donde este documento dice `/es/vft/`, léase
+  `/es/stay/<slug>-es/`.
 - Solo **inglés y español**. Alemán, ruso y francés redirigen a la página equivalente en inglés.
 - El sitemap actual solo lista inglés. Las URLs en `/es/` (y `/de/`, `/ru/`, `/fr/`) se añadirán
   al inventario con el rastreo completo (plan M0.3).
@@ -42,9 +44,9 @@ migrar el contenido.
 ```text
 Inicio                                   /                          /es/
 │
-├── Alojamiento (Stay)                   /stay/                     /es/vft/
-│   ├── Ficha de propiedad               /stay/<slug>/               /es/vft/<slug>/
-│   ├── Reservar (flujo C)               /stay/<slug>/book/          /es/vft/<slug>/reservar/
+├── Alojamiento (Stay)                   /stay/                     /es/stay/
+│   ├── Ficha de propiedad               /stay/<slug>/               /es/stay/<slug>-es/
+│   ├── Reservar (flujo C)               /stay/<slug>/book/          /es/stay/<slug>-es/book/
 │   └── Colecciones (pestañas)           /stay/?collection=<c>       (filtro, no indexable)
 │       Exclusivas · Familias · Golf · Grupos · (candidatas: Primera línea, Villas para eventos)
 │
@@ -181,8 +183,8 @@ la spec 002 (M6.2) añadirá que cada destino responda 200 en pruebas.
 ## 5. Para revisar con Julio
 
 1. ~~Prefijo para el inglés~~ **Decidido**: inglés sin prefijo (T39), alquileres en `/stay/`
-   (T40), blog en `/journal/` y tours en `/experiences/` (T41). Provisional: `/es/vft/` para los
-   alquileres en español; se puede cambiar sin coste hasta el lanzamiento (después, con 301).
+   (T40), blog en `/journal/` y tours en `/experiences/` (T41). En español, las
+   bases no se traducen: `/es/stay/<slug>-es/` (Julio, 15-12-2026).
 2. **Las 24 villas sin marOS**: ¿alguna sigue activa con otro nombre? ¿Villa Flamingos es
    `villa-flamingo-luxury-modern`?
 3. **Eventos realizados** (11 galerías de fiestas y bodas): ¿se mantienen como casos dentro de
