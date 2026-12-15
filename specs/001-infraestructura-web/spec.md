@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-11
 
-**Status**: Pendiente de aprobación (15-12-2026). Pruebas montada en `staging.privatevillacollection.com`;
+**Status**: Aprobada por Julio el 15-12-2026 («ok», PR 88). Pruebas montada en `staging.privatevillacollection.com`;
 producción se monta en `www.privatevillacollection.com`, cerrada con Access hasta el lanzamiento. El DNS de
 marbellainstyle.com pasa a Cloudflare en el lanzamiento (US1), no antes (Julio, 8-12-2026).
 

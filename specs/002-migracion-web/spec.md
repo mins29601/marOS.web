@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-11
 
-**Status**: Pendiente de aprobación (15-12-2026). Inventario inicial en [research.md](./research.md) y plan
+**Status**: Aprobada por Julio el 15-12-2026 («ok», PR 88). Inventario inicial en [research.md](./research.md) y plan
 de migración de contenido en [plan.md](./plan.md). Falta cruzar el inventario con Search Console y GA4
 (plan M0.2), que Julio pasa como exportaciones.
 

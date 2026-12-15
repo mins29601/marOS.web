@@ -2,7 +2,7 @@
 
 **Branch**: `002-migracion-web` | **Date**: 2026-11-11 | **Spec**: [spec.md](./spec.md)
 
-**Estado**: Pendiente de aprobación (15-12-2026). Hecho: inventario y mapa de redirecciones (M0.4, borrador de M6.1), Journal, Experiencias, Concierge y Zonas cargados en pruebas. Falta lo marcado *pendiente* abajo.
+**Estado**: Aprobada por Julio el 15-12-2026 («ok», PR 88). Hecho: inventario y mapa de redirecciones (M0.4, borrador de M6.1), Journal, Experiencias, Concierge y Zonas cargados en pruebas. Falta lo marcado *pendiente* abajo.
 
 ## Summary
 
