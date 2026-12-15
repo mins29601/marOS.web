@@ -37,5 +37,5 @@ else
 	done
 	wp rewrite flush --hard
 	wp core version --extra
-	echo "✓ Pruebas lista en $URL"
+	echo "✓ $(wp eval 'echo wp_get_environment_type();') lista en $URL"
 fi

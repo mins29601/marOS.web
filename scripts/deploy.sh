@@ -14,6 +14,8 @@
 #   HTACCESS                    plantilla, p. ej. config/htaccess/staging.htaccess
 #   GITHUB_SHA                  commit que se despliega
 #   MIS_PHP                     opcional: binario de PHP 8 en el servidor (si no, se busca)
+#   BACKUP_DB                   «1» = copia de la base antes de activar (producción); se guardan
+#                               las 10 últimas en ~/<MIS_PATH>/backups, fuera de la web
 set -euo pipefail
 
 : "${SSH_HOST:?}" "${SSH_USER:?}" "${WP_PATH:?}" "${MIS_PATH:?}" "${HTACCESS:?}"
@@ -67,12 +69,23 @@ tar -C "$BUILD" -czf - . | "${SSH[@]}" \
 echo "→ Activando ($DEPLOY_MODE)"
 {
 	printf 'MIS_PHP=%q\n' "${MIS_PHP:-}"
+	printf 'BACKUP_DB=%q\n' "${BACKUP_DB:-0}"
 	cat "$(dirname "$0")/remote/php-bin.sh"
 	cat <<'REMOTE_SCRIPT'
 set -euo pipefail
 WP="$HOME/$1"; MIS="$HOME/$2"; SHORT="$3"; MODE="$4"
 REL="$MIS/releases/$SHORT"
 test -f "$WP/wp-config.php" || { echo "✗ No hay WordPress en $WP (falta el arranque)"; exit 1; }
+
+# Copia de la base antes de cambiar nada (producción; spec 001, plan «Bases de datos»).
+if [[ "$BACKUP_DB" == "1" ]] && "$PHPBIN" "$WPCLI" --path="$WP" core is-installed 2>/dev/null; then
+	mkdir -p "$MIS/backups"; chmod 700 "$MIS/backups"
+	DUMP="$MIS/backups/$(date -u +%Y%m%d-%H%M%S)-antes-de-$SHORT.sql.gz"
+	"$PHPBIN" "$WPCLI" --path="$WP" db export - | gzip > "$DUMP"
+	[[ -s "$DUMP" ]] || { echo "✗ La copia de la base salió vacía; no se despliega"; exit 1; }
+	echo "✓ Copia de la base: $DUMP"
+	ls -1t "$MIS"/backups/*.sql.gz | tail -n +11 | xargs -r rm -f
+fi
 
 if [[ "$MODE" != "copy" ]]; then
 	ln -sfn "$REL" "$MIS/current.new" && mv -Tf "$MIS/current.new" "$MIS/current"

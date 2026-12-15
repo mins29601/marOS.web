@@ -1,0 +1,97 @@
+# Despliegue a PRODUCCIÓN (IONOS), solo a mano y con la aprobación de Julio.
+# Spec 001, US5 (escenario 2) y FR-006: se despliega exactamente un commit que ya se desplegó bien en
+# pruebas. Configuración: GitHub → Settings → Environments → «production», con Julio como revisor
+# obligatorio (docs/runbooks/produccion-ionos.md, paso 6).
+name: Deploy producción
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit o rama a desplegar (tiene que haberse desplegado bien en pruebas)"
+        required: true
+        default: main
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  probado-en-pruebas:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: ¿Se desplegó bien en pruebas?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          ok="$(gh api "repos/${{ github.repository }}/actions/workflows/deploy-staging.yml/runs?head_sha=$SHA&status=success&per_page=1" --jq '.total_count')"
+          if [ "${ok:-0}" = "0" ]; then
+            echo "::error::El commit ${SHA:0:12} no tiene un «Deploy pruebas» correcto. Despliégalo antes en pruebas."
+            exit 1
+          fi
+          echo "✓ ${SHA:0:12} se desplegó bien en pruebas"
+
+  deploy:
+    needs: probado-en-pruebas
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.probado-en-pruebas.outputs.sha }}
+
+      - name: ¿Entorno configurado?
+        run: |
+          if [ -z "${{ vars.SSH_HOST }}" ]; then
+            echo "::error::El entorno production aún no está configurado (runbook produccion-ionos, paso 6)."; exit 1
+          fi
+
+      - name: Clave SSH de IONOS
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Desplegar (con copia de la base antes)
+        env:
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          SSH_USER: ${{ vars.SSH_USER }}
+          SSH_PORT: ${{ vars.SSH_PORT || '22' }}
+          MIS_PHP: ${{ vars.MIS_PHP }}
+          WP_PATH: ${{ vars.WP_PATH }}
+          MIS_PATH: ${{ vars.MIS_PATH }}
+          DEPLOY_MODE: ${{ vars.DEPLOY_MODE || 'copy' }}
+          ORIGIN_SECRET: ${{ secrets.ORIGIN_SECRET }}
+          HTACCESS: config/htaccess/production.htaccess
+          BACKUP_DB: "1"
+        run: GITHUB_SHA="$(git rev-parse HEAD)" scripts/deploy.sh
+
+      - name: Comprobar (smoke)
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          # Antes del lanzamiento, producción tampoco se indexa ni se ve sin identificarse.
+          EXPECT_NOINDEX: ${{ vars.PRELANZAMIENTO || '1' }}
+        run: scripts/smoke.sh
+
+      - name: Resumen
+        if: always()
+        run: |
+          echo "### Producción: ${{ vars.SITE_URL }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit desplegado: \`$(git rev-parse --short=12 HEAD)\`" >> "$GITHUB_STEP_SUMMARY"

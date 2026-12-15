@@ -1,11 +1,16 @@
-# marOS en PRUEBAS (IONOS), a mano: estado de la conexión, importación de UNA propiedad, SEO, guías de zona, opiniones o entradas del Journal de la web actual.
+# marOS en PRUEBAS o PRODUCCIÓN (IONOS), a mano: estado de la conexión, importación de UNA propiedad, SEO, guías de zona, opiniones o entradas del Journal de la web actual.
 # Sirve para importar las fichas una a una (Julio, 14/11) sin entrar por SSH, y deja en el
 # resumen lo que llegó de marOS para revisarlo. Spec 003; runbook pruebas-ionos, «Conectar con marOS pruebas».
-name: marOS en pruebas
+name: marOS en la web
 
 on:
   workflow_dispatch:
     inputs:
+      entorno:
+        description: "Dónde se ejecuta. Producción pide tu aprobación en GitHub"
+        type: choice
+        options: [staging, production]
+        default: staging
       accion:
         description: "status = ver la conexión · sync = importar la propiedad del id · seo = rellenar Yoast en todas las fichas (wp maros seo) · zonas = reescribir las guías de zona (zonas.php forzar) · opiniones = importar las opiniones de la web actual (opiniones-web-actual.php) · entradas = importar al Journal las entradas que se conservan de la web actual (entradas-web-actual.php; con id «forzar» las reescribe) · servicios = cargar servicios y experiencias (servicios.php) · slugs = cambiar «-2» por «-es» en las traducciones (slugs-idioma.php) · idiomas = comprobar que cada propiedad existe en inglés y español y reparar las que no (wp maros idiomas --fix) · publicar = publicar en los dos idiomas las propiedades publicables en marOS (wp maros publicar)"
         type: choice
@@ -16,14 +21,14 @@ on:
         required: false
 
 concurrency:
-  group: maros-staging
+  group: maros-${{ inputs.entorno }}
   cancel-in-progress: false
 
 jobs:
   maros:
     runs-on: ubuntu-latest
     environment:
-      name: staging
+      name: ${{ inputs.entorno }}
       url: ${{ vars.SITE_URL }}
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +52,7 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
 
-      - name: Ejecutar en pruebas
+      - name: Ejecutar en ${{ inputs.entorno }}
         env:
           SSH_HOST: ${{ vars.SSH_HOST }}
           SSH_USER: ${{ vars.SSH_USER }}
@@ -65,7 +70,7 @@ jobs:
           } | ssh -p "$SSH_PORT" -o BatchMode=yes "$SSH_USER@$SSH_HOST" \
               "bash -s -- $(printf '%q ' "$WP_PATH" "$ACCION" "$MAROS_ID" "$MIS_PATH")" | tee salida.txt
           {
-            echo "### marOS en pruebas: $ACCION ${MAROS_ID}"
+            echo "### marOS en ${{ inputs.entorno }}: $ACCION ${MAROS_ID}"
             echo '```'
             cat salida.txt
             echo '```'

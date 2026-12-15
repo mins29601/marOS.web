@@ -16,6 +16,12 @@ http://localhost:8888. Instalación y uso: [docs/runbooks/entorno-local.md](docs
 `https://staging.privatevillacollection.com`, privado con Cloudflare Access y sin indexar. Se despliega solo al
 fusionar en `main`. Montaje paso a paso: [docs/runbooks/pruebas-ionos.md](docs/runbooks/pruebas-ionos.md).
 
+## Producción en IONOS
+
+`https://www.privatevillacollection.com` hasta el lanzamiento (privada con Access y sin indexar); después,
+`www.marbellainstyle.com`. Se despliega a mano y con aprobación, solo de commits probados en pruebas.
+Montaje paso a paso: [docs/runbooks/produccion-ionos.md](docs/runbooks/produccion-ionos.md).
+
 ## Specs (spec-kit)
 
 | Spec | Estado |
