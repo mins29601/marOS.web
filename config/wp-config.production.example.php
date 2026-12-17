@@ -10,10 +10,10 @@
  */
 
 // ── Base de datos (panel de IONOS → Bases de datos → la de producción) ─────────────────────
-define( 'DB_NAME', '<dbs…>' );
-define( 'DB_USER', '<dbu…>' );
-define( 'DB_PASSWORD', '<contraseña de la base de producción>' );
-define( 'DB_HOST', '<db…hosting-data.io>' );
+define( 'DB_NAME', 'MIS-Production' );
+define( 'DB_USER', 'dbu563185' );
+define( 'DB_PASSWORD', '#jyJJQcNN!2*WZp_FSDFS$RDFSDFsfdgasdfg43r4r' );
+define( 'DB_HOST', 'db5022149770.hosting-data.io' );
 define( 'DB_CHARSET', 'utf8mb4' );
 define( 'DB_COLLATE', '' );
 $table_prefix = 'mis_'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
