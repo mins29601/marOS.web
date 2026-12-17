@@ -1,8 +1,8 @@
 # Producción en IONOS, paso a paso
 
 Cómo se monta **producción** de la web nueva antes del lanzamiento: la misma receta que
-[pruebas](pruebas-ionos.md), en `www.privatevillacollection.com`, cerrada con Cloudflare Access y sin
-indexar hasta el día en que pase a `www.marbellainstyle.com` (spec 001, US2, y decisiones T54 y T55).
+[pruebas](pruebas-ionos.md), en `web.marbellainstyle.com`, cerrada con Cloudflare Access y sin indexar hasta el día en
+que pase a `www.marbellainstyle.com` (spec 001, US2, y decisiones T55 y T58).
 
 Leyenda: **[Tú]** lo haces en un panel · **[Claude]** ya está en el repo o lo hago yo ·
 **[Juntos]** lo hacemos con tu Mac conectado.
@@ -11,7 +11,7 @@ Leyenda: **[Tú]** lo haces en un panel · **[Claude]** ya está en el repo o lo
 
 | | Pruebas | Producción (antes del lanzamiento) |
 |---|---|---|
-| URL | `staging.privatevillacollection.com` | `www.privatevillacollection.com` |
+| URL | `staging.privatevillacollection.com` | `web.marbellainstyle.com` |
 | Quién entra | emails `@marbellainstyle.com` (Access) | igual (Access) |
 | Buscadores | `noindex` (siempre) | `noindex` hasta el lanzamiento (`MIS_PRELANZAMIENTO` en `wp-config.php`) |
 | Correo de WordPress | bloqueado | **sale** (formularios al equipo, confirmaciones) |
@@ -22,18 +22,21 @@ Leyenda: **[Tú]** lo haces en un panel · **[Claude]** ya está en el repo o lo
 ## 1. Hosting en IONOS · [Tú], 20 min
 
 1. **Carpeta**: Hosting → Webspace → crear `marbellainstyle/production`.
-2. **Subdominio**: `privatevillacollection.com` → Subdominios → `www` → «Usar con hosting» → carpeta
-   `marbellainstyle/production`.
+2. **Subdominio**: `marbellainstyle.com` → Subdominios → `web` → «Usar con hosting» → carpeta
+   `marbellainstyle/production`. IONOS puede ofrecer crear el registro DNS: no hace falta, los DNS ya
+   están en Cloudflare (paso 2).
 3. **PHP**: para `production`, la **8.4** (la misma que pruebas).
 4. **Base de datos**: Bases de datos → crear MySQL 8 «MIS producción». Host, nombre, usuario y
    contraseña solo en tu gestor de contraseñas.
-5. **Certificado**: Dominios & SSL → SSL → certificado para `www.privatevillacollection.com` (o el
-   comodín, si ya lo tienes para pruebas).
+5. **Certificado**: Dominios & SSL → SSL → certificado para `web.marbellainstyle.com`. Si pide un registro de validación,
+   se añade en Cloudflare con la nube gris.
 
 ## 2. DNS en Cloudflare · [Tú], 5 min
 
-`privatevillacollection.com` → DNS → registro `A` `www` → `217.160.0.178` (la IP de IONOS de pruebas) →
-**Proxied**. El modo SSL ya es **Full (strict)** para todo el dominio.
+`marbellainstyle.com` → DNS → registro `A` `web` → `217.160.0.178` (la IP de IONOS de pruebas) →
+**Proxied** (nube naranja). No toques los demás registros: la web actual y el correo siguen en «solo DNS».
+No cambies tampoco el modo SSL de la zona por esta web: si no está en **Full (strict)**, avísame y lo
+ponemos solo para `web.` con una regla de configuración, para no afectar a la web actual.
 
 ## 3. Clave SSH para el despliegue · [Juntos], 10 min
 
@@ -48,13 +51,13 @@ ssh-keyscan home668976456.1and1-data.host > ~/.ssh/mis_production_known_hosts
 ## 4. Cloudflare Access y cabecera secreta · [Tú], 10 min
 
 1. Zero Trust → Access → Applications → **Add → Self-hosted** «MIS producción», dominio
-   `www.privatevillacollection.com` (y `privatevillacollection.com` sin www), sesión de 7 días, con
+   `web.marbellainstyle.com`, sesión de 7 días, con
    las mismas políticas que pruebas: **Equipo** (emails que acaban en `@marbellainstyle.com`, Google o
    código) y **GitHub** (el token de servicio «github-smoke», que sirve para los dos).
 2. Genera un secreto **nuevo** de 32 letras y números
-   (`LC_ALL=C tr -dc A-Za-z0-9 </dev/urandom | head -c 32 | pbcopy`). En la regla de transformación
-   «MIS origen» añade una segunda regla: si *Hostname* es `www.privatevillacollection.com` → **Set
-   static** `X-MIS-Origin` = ese secreto. El mismo secreto va en GitHub (paso 6, `ORIGIN_SECRET`).
+   (`LC_ALL=C tr -dc A-Za-z0-9 </dev/urandom | head -c 32 | pbcopy`). En la zona **marbellainstyle.com**
+   → Rules → Transform Rules → Modify Request Header → regla «MIS origen producción»: si *Hostname* es
+   `web.marbellainstyle.com` → **Set static** `X-MIS-Origin` = ese secreto. El día del lanzamiento se añade `www` a la regla. El mismo secreto va en GitHub (paso 6, `ORIGIN_SECRET`).
 3. Más adelante, al conectar el MCP de producción y los avisos de marOS: política **Bypass** solo para
    `/wp-json/mcp/*` y `/wp-json/maros/v1/webhook` (D10).
 
@@ -82,7 +85,7 @@ GitHub → `mins29601/marOS.web` → Settings → Environments → **New environ
 |---|---|
 | `WP_PATH` | `marbellainstyle/production` |
 | `MIS_PATH` | `mis/production` |
-| `SITE_URL` | `https://www.privatevillacollection.com` |
+| `SITE_URL` | `https://web.marbellainstyle.com` |
 | `PRELANZAMIENTO` | `1` (el día del lanzamiento, `0`) |
 | `SSH_HOST`, `SSH_USER`, `SSH_PORT`, `MIS_PHP`, `DEPLOY_MODE`, `WP_ADMIN_USER`, `WP_ADMIN_EMAIL` | como en `staging` |
 
@@ -101,7 +104,7 @@ paso 4.2).
    `idiomas`. Cuidado: `zonas` y `entradas` con «forzar» reescriben lo editado a mano.
 3. **Cron real** de producción, cada 5 minutos (IONOS → Cron jobs o `crontab -e`):
    `/usr/bin/php8.4-cli /kunden/homepages/29/d668976456/htdocs/bin/wp-cli.phar --path=/kunden/homepages/29/d668976456/htdocs/marbellainstyle/production cron event run --due-now --quiet`
-4. Abre `https://www.privatevillacollection.com`: Access te pide entrar y en el escritorio de WordPress
+4. Abre `https://web.marbellainstyle.com`: Access te pide entrar y en el escritorio de WordPress
    sale el aviso amarillo «Producción antes del lanzamiento».
 
 ## Lo que no pasa de pruebas a producción
@@ -132,8 +135,8 @@ Adapter con su usuario `claude-mcp` en producción. Se preparan en otro PR.
 
 ## Lanzamiento (spec 001, pasos 0 y 1; spec 002, M7)
 
-El día del lanzamiento, y no antes (T54): marbellainstyle.com pasa a Cloudflare sin cortes, `www.` se
-asigna a la carpeta `marbellainstyle/production`, `WP_HOME` y `WP_SITEURL` pasan a
+El DNS ya está en Cloudflare. El día del lanzamiento: `www.` se asigna a la carpeta
+`marbellainstyle/production` y pasa a la nube naranja, `web.marbellainstyle.com` redirige a `www.` con la misma ruta, `WP_HOME` y `WP_SITEURL` pasan a
 `https://www.marbellainstyle.com`, `MIS_PRELANZAMIENTO` a `false` y la variable `PRELANZAMIENTO` a
-`0`, se cambian las URLs de la base (`wp search-replace`), se quita Access y se activan las
+`0`, se cambian las URLs de la base (`wp search-replace`), en marOS producción `WEB_URL` pasa a `https://www.marbellainstyle.com` (enlaces de confirmación de las solicitudes de reserva; hasta entonces vacío, porque `web.` está cerrada con Access), se quita Access y se activan las
 redirecciones. Tendrá su propia guía.

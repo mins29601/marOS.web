@@ -23,11 +23,11 @@ $table_prefix = 'mis_'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
 
 // ── Entorno ─────────────────────────────────────────────────────────────────────────────
 define( 'WP_ENVIRONMENT_TYPE', 'production' );
-// Hasta el lanzamiento: www.privatevillacollection.com, cerrada con Cloudflare Access (spec 001, T55).
+// Hasta el lanzamiento: web.marbellainstyle.com, cerrada con Cloudflare Access (spec 001, T55 y T58).
 // El día del lanzamiento estas dos líneas pasan a https://www.marbellainstyle.com y
 // MIS_PRELANZAMIENTO a false (runbook produccion-ionos, «Lanzamiento»).
-define( 'WP_HOME', 'https://www.privatevillacollection.com' );
-define( 'WP_SITEURL', 'https://www.privatevillacollection.com' );
+define( 'WP_HOME', 'https://web.marbellainstyle.com' );
+define( 'WP_SITEURL', 'https://web.marbellainstyle.com' );
 define( 'MIS_PRELANZAMIENTO', true );       // noindex y robots.txt cerrado hasta el lanzamiento (mu-plugin mis-entorno)
 define( 'FORCE_SSL_ADMIN', true );
 define( 'DISABLE_WP_CRON', true );          // cron real de IONOS cada 5 minutos

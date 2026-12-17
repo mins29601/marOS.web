@@ -5,7 +5,7 @@ Usa el mismo `.wp-env.json` que los tests de GitHub (spec 001, «Testing»).
 
 | | Local | Pruebas | Producción |
 |---|---|---|---|
-| URL | http://localhost:8888 | `staging.privatevillacollection.com` | `www.privatevillacollection.com` |
+| URL | http://localhost:8888 | `staging.privatevillacollection.com` | `web.marbellainstyle.com` |
 | PHP / WordPress | 8.4 / última estable (hoy 7.1) | los de IONOS | los de IONOS |
 | `WP_ENVIRONMENT_TYPE` | `local` | `staging` | `production` |
 | marOS | **mock** (JSON de `mock/maros-api/`) | marOS pruebas | marOS producción |

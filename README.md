@@ -18,7 +18,7 @@ fusionar en `main`. Montaje paso a paso: [docs/runbooks/pruebas-ionos.md](docs/r
 
 ## Producción en IONOS
 
-`https://www.privatevillacollection.com` hasta el lanzamiento (privada con Access y sin indexar); después,
+`https://web.marbellainstyle.com` hasta el lanzamiento (privada con Access y sin indexar); después,
 `www.marbellainstyle.com`. Se despliega a mano y con aprobación, solo de commits probados en pruebas.
 Montaje paso a paso: [docs/runbooks/produccion-ionos.md](docs/runbooks/produccion-ionos.md).
 
