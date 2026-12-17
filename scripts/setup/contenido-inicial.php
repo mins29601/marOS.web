@@ -145,10 +145,13 @@ foreach ( $services as $s ) {
 	}
 }
 
-// Fotos de ejemplo para tours y servicios: las de las propiedades.
+// Fotos de ejemplo para tours y servicios: las de las propiedades. En producción no: una casa no
+// es la foto de un servicio (servicios.php y entradas-web-actual.php ponen las suyas).
 $photo_pool = array();
-foreach ( get_posts( array( 'post_type' => 'mis_property', 'lang' => 'en', 'numberposts' => -1, 'fields' => 'ids' ) ) as $pid ) {
-	$photo_pool = array_merge( $photo_pool, array_filter( explode( ',', (string) get_post_meta( $pid, 'maros_gallery', true ) ) ) );
+if ( 'production' !== wp_get_environment_type() ) {
+	foreach ( get_posts( array( 'post_type' => 'mis_property', 'lang' => 'en', 'numberposts' => -1, 'fields' => 'ids' ) ) as $pid ) {
+		$photo_pool = array_merge( $photo_pool, array_filter( explode( ',', (string) get_post_meta( $pid, 'maros_gallery', true ) ) ) );
+	}
 }
 $i = 0;
 foreach ( get_posts( array( 'post_type' => array( 'mis_tour', 'mis_service', 'post' ), 'lang' => '', 'numberposts' => -1, 'fields' => 'ids' ) ) as $pid ) {

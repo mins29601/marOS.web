@@ -2,8 +2,9 @@
 /**
  * Plugin Name: MIS Entorno
  * Description: Ajustes por entorno. Fuera de producción: noindex, correo saliente bloqueado
- *              y comprobación de que no se apunta a marOS producción.
- * Version:     0.1.0
+ *              y comprobación de que no se apunta a marOS producción. En producción antes del
+ *              lanzamiento (MIS_PRELANZAMIENTO): solo noindex.
+ * Version:     0.2.0
  *
  * Spec 001 (plan, estructura del repo) y constitución, principio IV «Entornos separados».
  *
@@ -14,11 +15,15 @@ defined( 'ABSPATH' ) || exit;
 
 $mis_env = function_exists( 'wp_get_environment_type' ) ? wp_get_environment_type() : 'production';
 
-if ( 'production' === $mis_env ) {
+// Producción antes del lanzamiento (spec 001, US2 y T55): cerrada con Access y sin indexar, pero el
+// correo sale y habla con marOS producción. El día del lanzamiento MIS_PRELANZAMIENTO pasa a false.
+$mis_prelanzamiento = 'production' === $mis_env && defined( 'MIS_PRELANZAMIENTO' ) && MIS_PRELANZAMIENTO;
+
+if ( 'production' === $mis_env && ! $mis_prelanzamiento ) {
 	return;
 }
 
-// 1. Ningún buscador indexa local ni pruebas.
+// 1. Ningún buscador indexa local, pruebas ni producción antes del lanzamiento.
 add_filter(
 	'wp_robots',
 	static function ( array $robots ): array {
@@ -43,6 +48,16 @@ add_filter(
 	},
 	PHP_INT_MAX
 );
+
+if ( $mis_prelanzamiento ) {
+	add_action(
+		'admin_notices',
+		static function () {
+			echo '<div class="notice notice-warning"><p>Producción <strong>antes del lanzamiento</strong>: noindex y robots.txt cerrado (MIS_PRELANZAMIENTO). El correo sale y marOS es producción.</p></div>';
+		}
+	);
+	return;
+}
 
 // 2. Correo saliente bloqueado: se anota en el log en vez de enviarse.
 add_filter(

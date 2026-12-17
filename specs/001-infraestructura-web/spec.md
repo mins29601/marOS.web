@@ -5,8 +5,8 @@
 **Created**: 2026-11-11
 
 **Status**: Aprobada por Julio el 15-12-2026 («ok», PR 88). Pruebas montada en `staging.privatevillacollection.com`;
-producción se monta en `www.privatevillacollection.com`, cerrada con Access hasta el lanzamiento. El DNS de
-marbellainstyle.com pasa a Cloudflare en el lanzamiento (US1), no antes (Julio, 8-12-2026).
+producción se monta en `web.marbellainstyle.com`, cerrada con Access hasta el lanzamiento (T58). El DNS de
+marbellainstyle.com ya está en Cloudflare (17-12-2026), con la web actual y el correo en «solo DNS» hacia IONOS.
 
 **Fuentes**:
 
@@ -249,4 +249,13 @@ subdominio y su usuario SSH: producción y pruebas.
   `www.marbellainstyle.com` y se quita Access (Julio, 15-12-2026: «ok»).
 - `stay.marbellainstyle.com` (motor de reservas de Lodgify) **sigue vivo** tras el lanzamiento, y su registro
   DNS se conserva en la zona, pero **la web nueva no enlaza allí** (Julio, 15-12-2026). Cambia D15.
+
+### Session 2026-12-17 (producción en web.)
+
+- El DNS de marbellainstyle.com ya está en Cloudflare (17-12-2026, para `maros.marbellainstyle.com`): US1 queda
+  hecha antes de lo previsto en T54, con la web actual y el correo en «solo DNS» hacia IONOS.
+- Julio: «también podríamos poner la web de producción en el dominio web.marbellainstyle.com». Cambia Q4:
+  **producción se monta en `web.marbellainstyle.com`** en lugar de `www.privatevillacollection.com`, cerrada con Access y
+  sin indexar (`MIS_PRELANZAMIENTO`) hasta el lanzamiento. Ese día `www.` pasa a la misma carpeta de IONOS y
+  `web.marbellainstyle.com` redirige a `www.` (T58).
 
