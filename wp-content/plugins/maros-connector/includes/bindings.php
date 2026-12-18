@@ -271,7 +271,7 @@ function maros_amenity_label( string $name ): string {
 }
 
 /**
- * Bajada del wifi en Mbps (marOS spec 101 B), o 0 si no hay. marOS ya no la manda si tiene más de 12
+ * Bajada del wifi en Mbps (marOS spec 101 C), o 0 si no hay. marOS ya no la manda si tiene más de 12
  * meses; aquí se comprueba también, por si la ficha lleva tiempo sin sincronizar.
  */
 function maros_wifi_mbps( int $post_id ): int {
@@ -301,7 +301,7 @@ add_shortcode(
 			return false === $pos ? count( $first ) : $pos;
 		};
 		usort( $terms, static fn( $a, $b ) => array( $rank( $a ), $a->name ) <=> array( $rank( $b ), $b->name ) );
-		// marOS spec 101 B: «Wi-Fi · 300 Mbps» si la casa tiene una medida de menos de 12 meses.
+		// marOS spec 101 C: «Wi-Fi · 300 Mbps» si la casa tiene una medida de menos de 12 meses.
 		$mbps  = maros_wifi_mbps( (int) get_the_ID() );
 		// Desde 100 Mbps (MAROS_FAST_WIFI_MBPS), la velocidad va en negrita (Julio 18-12-2026).
 		$label = static function ( $t ) use ( $mbps ) {

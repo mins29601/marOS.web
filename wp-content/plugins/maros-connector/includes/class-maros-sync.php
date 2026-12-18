@@ -595,7 +595,7 @@ class Maros_Sync {
 			'maros_extra_cleaning'       => (float) ( $extra['standard'] ?? 0 ),
 			'maros_extra_cleaning_linen' => (float) ( $extra['with_linen'] ?? 0 ),
 			'maros_self_check_in'        => self::flag( $d['self_check_in'] ?? null ),
-			// marOS spec 101 B: velocidad del wifi; null (sin medida o de más de 12 meses) la deja en 0.
+			// marOS spec 101 C: velocidad del wifi; null (sin medida o de más de 12 meses) la deja en 0.
 			'maros_wifi_down'            => max( 0, (int) ( $wifi['download_mbps'] ?? 0 ) ),
 			'maros_wifi_up'              => max( 0, (int) ( $wifi['upload_mbps'] ?? 0 ) ),
 			'maros_wifi_measured_on'     => preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) ( $wifi['measured_on'] ?? '' ) ) ? (string) $wifi['measured_on'] : '',

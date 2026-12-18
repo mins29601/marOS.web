@@ -152,7 +152,7 @@ function maros_key_features( int $post_id, bool $es ): array {
 			$ai[] = array( 'icon' => (string) ( $item['icon'] ?? 'check' ), 'title' => $title, 'text' => trim( (string) ( $item['text'][ $lang ] ?? '' ) ) );
 		}
 	}
-	// marOS spec 101 B (Julio 18-12-2026): el wifi rápido, desde 100 Mbps medidos o escritos en marOS.
+	// marOS spec 101 C (Julio 18-12-2026): el wifi rápido, desde 100 Mbps medidos o escritos en marOS.
 	$wifi = maros_wifi_feature( $post_id, $es );
 	if ( $ai ) {
 		// El agente escribe de 3 a 5 puntos sin conocer la velocidad: se añade si cabe y no habla ya del wifi.

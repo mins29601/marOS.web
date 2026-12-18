@@ -102,7 +102,7 @@ function maros_property_fields(): array {
 		'maros_extra_cleaning'       => 'number', // Limpieza adicional durante la estancia.
 		'maros_extra_cleaning_linen' => 'number', // Limpieza adicional con cambio de sábanas y toallas.
 		'maros_self_check_in'       => 'string', // yes (ofrece llegada autónoma, como opción) | no | ''.
-		'maros_wifi_down'           => 'integer', // Bajada del wifi en Mbps (marOS spec 101 B); 0 si no hay o tiene más de 12 meses.
+		'maros_wifi_down'           => 'integer', // Bajada del wifi en Mbps (marOS spec 101 C); 0 si no hay o tiene más de 12 meses.
 		'maros_wifi_up'             => 'integer', // Subida del wifi en Mbps.
 		'maros_wifi_measured_on'    => 'string', // AAAA-MM-DD de la medida.
 		'maros_wifi_source'         => 'string', // measured (medida en la casa) | manual (escrita en marOS) | ''.
