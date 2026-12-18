@@ -4,6 +4,15 @@ set -euo pipefail
 WP="$HOME/$1"; ACCION="$2"; ID="${3:-}"; MIS="$HOME/${4:-}"
 wp() { "$PHPBIN" "$WPCLI" --path="$WP" "$@"; }
 
+# Comprobación temporal: ¿producción y pruebas usan la misma base? Sin mostrar contraseñas.
+for e in staging production; do
+	P="$HOME/marbellainstyle/$e"
+	n="$("$PHPBIN" "$WPCLI" --path="$P" config get DB_NAME)"; h="$("$PHPBIN" "$WPCLI" --path="$P" config get DB_HOST)"
+	pre="$("$PHPBIN" "$WPCLI" --path="$P" config get table_prefix --type=variable)"
+	echo "$e: base=$(printf %s "$n$h" | sha256sum | cut -c1-10) prefijo=$pre siteurl=$("$PHPBIN" "$WPCLI" --path="$P" option get siteurl --skip-plugins --skip-themes) posts=$("$PHPBIN" "$WPCLI" --path="$P" db query 'SELECT COUNT(*) FROM '"$pre"'posts' --skip-column-names --skip-plugins --skip-themes)"
+done
+exit 0
+
 wp maros status || [[ "$ACCION" == "seo" || "$ACCION" == "zonas" || "$ACCION" == "opiniones" || "$ACCION" == "entradas" || "$ACCION" == "servicios" || "$ACCION" == "slugs" ]]  # estas acciones no necesitan marOS
 
 if [[ "$ACCION" == "zonas" ]]; then
