@@ -194,3 +194,77 @@
 		} );
 	} );
 } )();
+
+/**
+ * Alojamiento: al llegar al final del listado se cargan solas las casas siguientes, sin cambiar de
+ * página. «Ver más casas» es un enlace normal a ?query-0-page=N (Google lo sigue y sirve sin
+ * JavaScript); aquí se pide esa página, se añaden sus tarjetas y se toma su enlace siguiente.
+ */
+( function () {
+	var more = document.querySelector( '[data-mis-more]' );
+	var grid = more && more.previousElementSibling && more.previousElementSibling.querySelector( '.wp-block-post-template' );
+	if ( ! more || ! grid || ! window.fetch || ! window.DOMParser ) {
+		return;
+	}
+	var loading = false;
+
+	function load() {
+		var link = more.querySelector( 'a' );
+		if ( loading || ! link ) {
+			return;
+		}
+		loading = true;
+		more.classList.add( 'is-loading' );
+		fetch( link.href, { credentials: 'same-origin' } )
+			.then( function ( res ) {
+				if ( ! res.ok ) {
+					throw new Error( res.status );
+				}
+				return res.text();
+			} )
+			.then( function ( html ) {
+				var doc = new DOMParser().parseFromString( html, 'text/html' );
+				var nextMore = doc.querySelector( '[data-mis-more]' );
+				var nextGrid = nextMore && nextMore.previousElementSibling && nextMore.previousElementSibling.querySelector( '.wp-block-post-template' );
+				if ( ! nextGrid ) {
+					// Última tanda: su listado es el último bloque de casas de la página.
+					var grids = doc.querySelectorAll( '.wp-block-query .wp-block-post-template' );
+					nextGrid = grids[ grids.length - 1 ];
+				}
+				if ( nextGrid ) {
+					Array.prototype.forEach.call( nextGrid.children, function ( item ) {
+						grid.appendChild( document.importNode( item, true ) );
+					} );
+				}
+				if ( nextMore && nextMore.querySelector( 'a' ) ) {
+					link.href = nextMore.querySelector( 'a' ).href;
+				} else {
+					observer && observer.disconnect();
+					more.remove();
+				}
+			} )
+			.catch( function () {
+				// Si falla, queda el enlace para seguir a mano.
+				observer && observer.disconnect();
+			} )
+			.then( function () {
+				loading = false;
+				more.classList.remove( 'is-loading' );
+			} );
+	}
+
+	var observer = 'IntersectionObserver' in window ? new IntersectionObserver( function ( entries ) {
+		if ( entries[ 0 ].isIntersecting ) {
+			load();
+		}
+	}, { rootMargin: '600px 0px' } ) : null;
+	if ( observer ) {
+		observer.observe( more );
+	}
+	more.addEventListener( 'click', function ( e ) {
+		if ( e.target.closest( 'a' ) && observer ) {
+			e.preventDefault();
+			load();
+		}
+	} );
+} )();
