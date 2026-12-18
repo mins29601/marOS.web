@@ -12,6 +12,8 @@ línea. Los enlaces a stay.marbellainstyle.com se quitan (T56) y se anotan en «
 Idiomas (Julio, 18-12-2026: «ponlos cada uno en su sitio»): en la web actual el aviso legal inglés está en
 español, y la privacidad y los términos españoles están en inglés (y los términos, incompletos). Las
 traducciones de legales/<clave>-<idioma>.html sustituyen a esos textos; las demás se bajan tal cual.
+La política de privacidad es nueva en los dos idiomas (Julio, 18-12-2026: «actualiza la política de
+privacidad con la nueva ley»): la de la web actual citaba la LOPD de 1999.
 
 Uso (necesita beautifulsoup4 y lxml): python3 scripts/setup/legales-web-actual.py
 """
@@ -69,7 +71,7 @@ def main() -> None:
             traduccion = TRADUCCIONES / f"{clave}-{lang}.html"
             if traduccion.exists():
                 html_final = traduccion.read_text(encoding="utf-8").strip()
-                avisos.append(f"traducción de legales/{traduccion.name} (la web actual lo tiene en el otro idioma)")
+                avisos.append(f"texto de legales/{traduccion.name}" + (" (nuevo, RGPD y LOPDGDD)" if clave == "privacy" else " (traducción: la web actual lo tiene en el otro idioma)"))
             else:
                 html_final = limpiar(d["content"]["rendered"], avisos, lang)
             salida[clave][lang] = {
