@@ -287,6 +287,47 @@ function maros_key_features( int $post_id, bool $es ): array {
 	return array_slice( $out, 0, 4 );
 }
 
+/**
+ * Pregunta frecuente «¿Qué velocidad tiene el wifi?» con la medida de marOS (Julio 18-12-2026), o null
+ * si la casa no tiene una de menos de 12 meses.
+ *
+ * @return ?array{q: string, a: string}
+ */
+function maros_wifi_faq( int $post_id, bool $es ): ?array {
+	$down = maros_wifi_mbps( $post_id );
+	if ( ! $down ) {
+		return null;
+	}
+	$up       = (int) get_post_meta( $post_id, 'maros_wifi_up', true );
+	$n        = static fn( int $v ) => number_format_i18n( $v );
+	$speeds   = $up > 0
+		? sprintf( $es ? '%1$s Mbps de bajada y %2$s Mbps de subida' : '%1$s Mbps download and %2$s Mbps upload', $n( $down ), $n( $up ) )
+		: sprintf( $es ? '%s Mbps de bajada' : '%s Mbps download', $n( $down ) );
+	$on       = strtotime( get_post_meta( $post_id, 'maros_wifi_measured_on', true ) . ' 12:00:00 UTC' );
+	// Meses a mano: el idioma de WordPress no siempre sigue al de la ficha (Polylang).
+	$names    = $es ? array( 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre' )
+		: array( 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December' );
+	$month    = $names[ (int) gmdate( 'n', $on ) - 1 ] . ( $es ? ' de ' : ' ' ) . gmdate( 'Y', $on );
+	$measured = 'measured' === get_post_meta( $post_id, 'maros_wifi_source', true );
+	$answer   = $measured
+		? sprintf( $es ? 'Lo medimos en la casa en %1$s: %2$s. La velocidad puede variar según la estancia.' : 'We measured it at the house in %1$s: %2$s. Speed may vary from room to room.', $month, $speeds )
+		: sprintf( $es ? 'La conexión de la casa da %s.' : 'The house connection gives %s.', $speeds );
+	return array(
+		'q' => $es ? '¿Qué velocidad tiene el wifi?' : 'How fast is the Wi-Fi?',
+		'a' => $answer,
+	);
+}
+
+/** [maros_wifi_faq] La pregunta del wifi en el FAQ de la ficha, con el mismo marcado que las demás. */
+add_shortcode(
+	'maros_wifi_faq',
+	static function () {
+		$post_id = (int) get_the_ID();
+		$faq     = maros_wifi_faq( $post_id, maros_is_es( $post_id ) );
+		return $faq ? '<details class="wp-block-details"><summary>' . esc_html( $faq['q'] ) . '</summary><p>' . esc_html( $faq['a'] ) . '</p></details>' : '';
+	}
+);
+
 /** Umbral de «Wifi rápido» en Lo más destacado (Julio 18-12-2026). */
 const MAROS_FAST_WIFI_MBPS = 100;
 
