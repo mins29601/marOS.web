@@ -22,6 +22,9 @@ defined( 'ABSPATH' ) || exit;
 
 class Maros_Search {
 
+	/** Casas por página en Alojamiento: el catálogo es corto, así que todas caben en una. */
+	private const PER_PAGE = 100;
+
 	/**
 	 * Equipamiento que entiende la URL (&feat=…). Código => [EN, ES]. En el buscador solo salen los
 	 * de CHIPS; los demás siguen valiendo en enlaces.
@@ -175,7 +178,13 @@ class Maros_Search {
 	 * @param WP_Block $block Bloque Query (o su plantilla).
 	 */
 	public static function filter_query( array $vars, $block ): array {
-		if ( ! self::is_stay_page() || ! self::is_property_query( $block ) || ! self::active() ) {
+		if ( ! self::is_stay_page() || ! self::is_property_query( $block ) ) {
+			return $vars;
+		}
+		// Alojamiento enseña todas las casas en una página, con filtros o sin ellos: el patrón
+		// «property-grid» pide 12 (lo justo para la portada) y no tiene paginación (Julio, 18-12-2026).
+		$vars['posts_per_page'] = self::PER_PAGE;
+		if ( ! self::active() ) {
 			return $vars;
 		}
 		$p    = self::params();
@@ -213,9 +222,7 @@ class Maros_Search {
 				$vars['orderby'] = 'post__in';
 			}
 		}
-		// Con filtros, todas las casas en una página: el catálogo es corto y así no se pierde nada.
-		$vars['posts_per_page'] = 48;
-		$vars['no_found_rows']  = false;
+		$vars['no_found_rows'] = false;
 		return $vars;
 	}
 
