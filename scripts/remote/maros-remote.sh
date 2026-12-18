@@ -4,7 +4,15 @@ set -euo pipefail
 WP="$HOME/$1"; ACCION="$2"; ID="${3:-}"; MIS="$HOME/${4:-}"
 wp() { "$PHPBIN" "$WPCLI" --path="$WP" "$@"; }
 
-wp maros status || [[ "$ACCION" == "seo" || "$ACCION" == "zonas" || "$ACCION" == "opiniones" || "$ACCION" == "entradas" || "$ACCION" == "servicios" || "$ACCION" == "slugs" ]]  # estas acciones no necesitan marOS
+wp maros status || [[ "$ACCION" == "seo" || "$ACCION" == "zonas" || "$ACCION" == "opiniones" || "$ACCION" == "entradas" || "$ACCION" == "servicios" || "$ACCION" == "slugs" || "$ACCION" == "legales" ]]  # estas acciones no necesitan marOS
+
+if [[ "$ACCION" == "legales" ]]; then
+	# Textos legales de la web actual (spec 002 FR-008). Con id «forzar» pisa lo editado a mano.
+	f="$MIS/current/scripts/setup/legales-web-actual.php"
+	[[ -n "${4:-}" && -f "$f" ]] || { echo "✗ No encuentro $f (¿MIS_PATH?)"; exit 1; }
+	echo "→ Textos legales de la web actual"
+	if [[ "$ID" == "forzar" ]]; then wp eval-file "$f" forzar; else wp eval-file "$f"; fi
+fi
 
 if [[ "$ACCION" == "zonas" ]]; then
 	# Reescribe las 13 guías con el texto del código desplegado: pisa lo editado a mano en WordPress.

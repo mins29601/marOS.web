@@ -236,7 +236,7 @@
 			}
 		} );
 
-		// Sin fechas, el botón abre el calendario en vez de ir a Lodgify; con precio, la solicitud (C4).
+		// Sin fechas, el botón abre el calendario; con precio, la solicitud (C4).
 		cta.addEventListener( 'click', function ( e ) {
 			if ( ! cta.hasAttribute( 'data-ready' ) ) {
 				e.preventDefault();

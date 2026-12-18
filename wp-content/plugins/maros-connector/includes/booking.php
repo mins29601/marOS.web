@@ -46,7 +46,9 @@ final class Maros_Booking {
 	 * apruebe (add_filter( 'maros_booking_requests', '__return_true' )).
 	 */
 	public static function requests_enabled(): bool {
-		return (bool) apply_filters( 'maros_booking_requests', 'production' !== Maros_Client::env() );
+		// También en producción desde la spec 074 de marOS: el huésped confirma por email y nada bloquea
+		// fechas hasta el pago o la confirmación a mano (T52). Se puede apagar con el filtro.
+		return (bool) apply_filters( 'maros_booking_requests', true );
 	}
 
 	public static function init(): void {
@@ -446,7 +448,7 @@ final class Maros_Booking {
 			'departure' => (string) ( $q['departure'] ?? '' ),
 			'nights'    => $nights,
 			'nights_label' => sprintf( $es ? _n( '%d noche', '%d noches', $nights ) : ( 1 === $nights ? '%d night' : '%d nights' ), $nights ),
-			'book_url'  => self::stay_url( $post_id, (string) ( $q['arrival'] ?? '' ), (string) ( $q['departure'] ?? '' ), $guests ),
+			'book_url'  => self::fallback_url( $post_id ),
 		);
 		if ( ! $out['available'] ) {
 			$out['reasons'] = array_values( array_filter( array_map( static fn( $r ) => is_array( $r ) ? self::reason( $r, $es ) : '', (array) ( $q['reasons'] ?? array() ) ) ) );
@@ -557,7 +559,7 @@ final class Maros_Booking {
 			'post'     => $post_id,
 			'lang'     => $es ? 'es' : 'en',
 			'endpoint' => rest_url( 'maros/v1/quote' ),
-			'stay'     => self::stay_url( $post_id, '', '', array() ),
+			'stay'     => '#',
 			'max'      => $max > 0 ? $max : 30,
 			'arrival'  => (string) ( $params['checkin'] ?? '' ),
 			'departure' => (string) ( $params['checkout'] ?? '' ),
@@ -589,7 +591,7 @@ final class Maros_Booking {
 		}
 
 		// Maqueta «Mockups web Marbella in Style»: E3 (caja de escritorio) y M4 C1–C3 (pantalla del móvil).
-		$html  = '<div class="mis-resv" data-mis-resv>';
+		$html  = '<div class="mis-resv" id="reservar" data-mis-resv>';
 		// Pantalla de reserva del móvil: barra «✕ Reservar» y cabecera de la casa.
 		$html .= '<div class="mis-resv__top"><button type="button" class="mis-resv__close" data-book-close aria-label="' . esc_attr( $es ? 'Cerrar' : 'Close' ) . '">' . $close . '</button><b>' . esc_html( $es ? 'Reservar' : 'Book' ) . '</b><span></span></div>';
 		$html .= '<div class="mis-resv__house">' . ( $photo ? '<img src="' . esc_url( $photo ) . '" alt="" width="84" height="84" loading="lazy">' : '' )
@@ -903,27 +905,13 @@ final class Maros_Booking {
 		return array( 'adults' => $adults, 'children' => $children, 'infants' => $infants );
 	}
 
-	/** Motor de Lodgify (`stay.`) con fechas y huéspedes, como «Check availability» (D15). */
-	public static function stay_url( int $post_id, string $arrival, string $departure, array $guests ): string {
-		$lodgify = (int) get_post_meta( $post_id, 'maros_lodgify_id', true );
-		if ( ! $lodgify ) {
-			return MIS_STAY_URL;
-		}
-		$url  = trailingslashit( MIS_STAY_URL ) . ( maros_is_es( $post_id ) ? 'es' : 'en' ) . '/' . $lodgify;
-		$args = array();
-		if ( '' !== $arrival && '' !== $departure ) {
-			$args = array( 'arrival' => $arrival, 'departure' => $departure );
-		}
-		if ( ! empty( $guests['adults'] ) ) {
-			$args['adults'] = (int) $guests['adults'];
-			if ( ! empty( $guests['children'] ) ) {
-				$args['children'] = (int) $guests['children'];
-			}
-			if ( ! empty( $guests['infants'] ) ) {
-				$args['infants'] = (int) $guests['infants'];
-			}
-		}
-		return $args ? add_query_arg( $args, $url ) : $url;
+	/**
+	 * Adónde lleva «Book» si la solicitud de reserva está apagada (filtro maros_booking_requests): la
+	 * página de contacto. La web ya no enlaza a stay.marbellainstyle.com (T56, spec 002 FR-007).
+	 */
+	public static function fallback_url( int $post_id ): string {
+		$contact = self::page( 'contact' );
+		return '' !== $contact ? $contact : (string) get_permalink( $post_id );
 	}
 
 	private static function nights( string $a, string $b ): int {

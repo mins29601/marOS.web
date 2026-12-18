@@ -12,9 +12,9 @@ on:
         options: [staging, production]
         default: staging
       accion:
-        description: "status = ver la conexión · sync = importar la propiedad del id · seo = rellenar Yoast en todas las fichas (wp maros seo) · zonas = reescribir las guías de zona (zonas.php forzar) · opiniones = importar las opiniones de la web actual (opiniones-web-actual.php) · entradas = importar al Journal las entradas que se conservan de la web actual (entradas-web-actual.php; con id «forzar» las reescribe) · servicios = cargar servicios y experiencias (servicios.php) · slugs = cambiar «-2» por «-es» en las traducciones (slugs-idioma.php) · idiomas = comprobar que cada propiedad existe en inglés y español y reparar las que no (wp maros idiomas --fix) · publicar = publicar en los dos idiomas las propiedades publicables en marOS (wp maros publicar)"
+        description: "status = ver la conexión · sync = importar la propiedad del id · seo = rellenar Yoast en todas las fichas (wp maros seo) · zonas = reescribir las guías de zona (zonas.php forzar) · opiniones = importar las opiniones de la web actual (opiniones-web-actual.php) · entradas = importar al Journal las entradas que se conservan de la web actual (entradas-web-actual.php; con id «forzar» las reescribe) · servicios = cargar servicios y experiencias (servicios.php) · slugs = cambiar «-2» por «-es» en las traducciones (slugs-idioma.php) · idiomas = comprobar que cada propiedad existe en inglés y español y reparar las que no (wp maros idiomas --fix) · publicar = publicar en los dos idiomas las propiedades publicables en marOS (wp maros publicar) · legales = textos legales de la web actual (legales-web-actual.php; con id «forzar» los reescribe)"
         type: choice
-        options: [status, sync, seo, zonas, opiniones, entradas, servicios, slugs, idiomas, publicar]
+        options: [status, sync, seo, zonas, opiniones, entradas, servicios, slugs, idiomas, publicar, legales]
         default: status
       id:
         description: "Id de marOS de la propiedad (p. ej. villa-flamingos). Solo con sync. Con entradas: «forzar» para reescribirlas"
@@ -38,7 +38,7 @@ jobs:
           ACCION: ${{ inputs.accion }}
           MAROS_ID: ${{ inputs.id }}
         run: |
-          if [ "$ACCION" = "entradas" ] && [ -n "$MAROS_ID" ] && [ "$MAROS_ID" != "forzar" ]; then
+          if { [ "$ACCION" = "entradas" ] || [ "$ACCION" = "legales" ]; } && [ -n "$MAROS_ID" ] && [ "$MAROS_ID" != "forzar" ]; then
             echo "::error::Con entradas, el id solo puede ser «forzar» o nada."; exit 1
           fi
           if [ "$ACCION" = "sync" ] && ! printf '%s' "$MAROS_ID" | grep -Eq '^[a-z0-9-]{1,80}$'; then

@@ -10,35 +10,24 @@
 
 defined( 'ABSPATH' ) || exit;
 
-if ( ! defined( 'MIS_STAY_URL' ) ) {
-	// Hasta la fase 3 el botón Reservar lleva a la web de reservas de Lodgify (D15).
-	define( 'MIS_STAY_URL', 'https://stay.marbellainstyle.com/' );
-}
-
 /**
- * Enlace de reserva de una propiedad en la web de Lodgify: /<idioma>/<id de Lodgify>, que Lodgify
- * redirige a la ficha con su slug (comprobado el 17-11-2026). Si la visita llega del buscador
- * (?checkin, ?checkout, ?guests) se pasan como arrival, departure y adults. Sin id de Lodgify,
- * la portada de reservas.
+ * Enlace «Reservar» de una propiedad: la caja de reserva de su propia ficha, conservando la búsqueda
+ * (?checkin, ?checkout, ?guests). La web ya no enlaza a stay.marbellainstyle.com (T56, spec 002 FR-007).
  */
 function maros_booking_url( int $post_id ): string {
-	$lodgify = (int) get_post_meta( $post_id, 'maros_lodgify_id', true );
-	if ( ! $lodgify ) {
-		return MIS_STAY_URL;
-	}
-	$url  = trailingslashit( MIS_STAY_URL ) . ( maros_is_es( $post_id ) ? 'es' : 'en' ) . '/' . $lodgify;
 	$args = array();
-	foreach ( array( 'checkin' => 'arrival', 'checkout' => 'departure' ) as $from => $to ) {
-		$date = sanitize_text_field( wp_unslash( $_GET[ $from ] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+	foreach ( array( 'checkin', 'checkout' ) as $key ) {
+		$date = sanitize_text_field( wp_unslash( $_GET[ $key ] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ) {
-			$args[ $to ] = $date;
+			$args[ $key ] = $date;
 		}
 	}
 	$guests = absint( $_GET['guests'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
 	if ( $guests ) {
-		$args['adults'] = $guests;
+		$args['guests'] = $guests;
 	}
-	return $args ? add_query_arg( $args, $url ) : $url;
+	$url = (string) get_permalink( $post_id );
+	return ( $args ? add_query_arg( $args, $url ) : $url ) . '#reservar';
 }
 
 /**
