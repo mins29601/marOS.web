@@ -271,6 +271,17 @@ function maros_amenity_label( string $name ): string {
 }
 
 /**
+ * Bajada del wifi en Mbps (marOS spec 101 C), o 0 si no hay. marOS ya no la manda si tiene más de 12
+ * meses; aquí se comprueba también, por si la ficha lleva tiempo sin sincronizar.
+ */
+function maros_wifi_mbps( int $post_id ): int {
+	$down = (int) get_post_meta( $post_id, 'maros_wifi_down', true );
+	$on   = (string) get_post_meta( $post_id, 'maros_wifi_measured_on', true );
+	$at   = $on ? strtotime( $on . ' 00:00:00 UTC' ) : false;
+	return $down > 0 && $at && time() - $at <= 365 * DAY_IN_SECONDS ? $down : 0;
+}
+
+/**
  * [maros_amenities] «Features and amenities»: comodidades de Lodgify con su icono, en dos columnas.
  * Se ven diez; el resto, con «Show all N amenities».
  */
@@ -290,7 +301,18 @@ add_shortcode(
 			return false === $pos ? count( $first ) : $pos;
 		};
 		usort( $terms, static fn( $a, $b ) => array( $rank( $a ), $a->name ) <=> array( $rank( $b ), $b->name ) );
-		$items = array_map( static fn( $t ) => '<li>' . maros_icon_svg( maros_amenity_icon( $t->slug ), 22 ) . '<span>' . esc_html( maros_amenity_label( $t->name ) ) . '</span></li>', $terms );
+		// marOS spec 101 C: «Wi-Fi · 300 Mbps» si la casa tiene una medida de menos de 12 meses.
+		$mbps  = maros_wifi_mbps( (int) get_the_ID() );
+		// Desde 100 Mbps (MAROS_FAST_WIFI_MBPS), la velocidad va en negrita (Julio 18-12-2026).
+		$label = static function ( $t ) use ( $mbps ) {
+			$html = esc_html( maros_amenity_label( $t->name ) );
+			if ( ! $mbps || 'wifi' !== preg_replace( '/_es$/', '', str_replace( '-', '_', $t->slug ) ) ) {
+				return $html;
+			}
+			$speed = esc_html( number_format_i18n( $mbps ) . ' Mbps' );
+			return $html . ' · ' . ( $mbps >= MAROS_FAST_WIFI_MBPS ? '<strong>' . $speed . '</strong>' : $speed );
+		};
+		$items = array_map( static fn( $t ) => '<li>' . maros_icon_svg( maros_amenity_icon( $t->slug ), 22 ) . '<span>' . $label( $t ) . '</span></li>', $terms );
 		$html  = '<ul class="mis-amenities">' . implode( '', $items ) . '</ul>';
 		if ( count( $items ) > 10 ) {
 			// El autop del bloque shortcode mete el botón en un <p>: la lista no es su hermano, sino la

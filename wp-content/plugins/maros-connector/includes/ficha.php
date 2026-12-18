@@ -152,7 +152,14 @@ function maros_key_features( int $post_id, bool $es ): array {
 			$ai[] = array( 'icon' => (string) ( $item['icon'] ?? 'check' ), 'title' => $title, 'text' => trim( (string) ( $item['text'][ $lang ] ?? '' ) ) );
 		}
 	}
+	// marOS spec 101 C (Julio 18-12-2026): el wifi rápido, desde 100 Mbps medidos o escritos en marOS.
+	$wifi = maros_wifi_feature( $post_id, $es );
 	if ( $ai ) {
+		// El agente escribe de 3 a 5 puntos sin conocer la velocidad: se añade si cabe y no habla ya del wifi.
+		$said = (bool) preg_grep( '/wi-?fi|internet|mbps|fibra|fibre/i', array_map( static fn( $i ) => $i['icon'] . ' ' . $i['title'] . ' ' . $i['text'], $ai ) );
+		if ( $wifi && ! $said && count( $ai ) < 5 ) {
+			$ai[] = $wifi;
+		}
 		return $ai;
 	}
 	$sleeping = $json( 'maros_sleeping' );
@@ -270,10 +277,72 @@ function maros_key_features( int $post_id, bool $es ): array {
 		);
 	}
 
+	if ( $wifi ) {
+		$out[] = $wifi;
+	}
+
 	if ( preg_grep( '/gym|fitness/', $slugs ) ) {
 		$out[] = array( 'icon' => 'gym', 'title' => $es ? 'Gimnasio' : 'Gym', 'text' => '' );
 	}
 	return array_slice( $out, 0, 4 );
+}
+
+/**
+ * Preguntas frecuentes de marOS (spec 091, FR-014) en el idioma de la ficha: las de la casa, las de su
+ * grupo y las generales. La primera puede ser la del wifi, con la velocidad medida (spec 101 C).
+ *
+ * @return array<int, array{q: string, a: string}>
+ */
+function maros_faqs( int $post_id, bool $es ): array {
+	$lang = $es ? 'es' : 'en';
+	$out  = array();
+	foreach ( json_decode( (string) get_post_meta( $post_id, 'maros_faqs', true ), true ) ?: array() as $f ) {
+		$q = is_array( $f ) ? trim( (string) ( $f['question'][ $lang ] ?? '' ) ) : '';
+		$a = is_array( $f ) ? trim( (string) ( $f['answer'][ $lang ] ?? '' ) ) : '';
+		if ( '' !== $q && '' !== $a ) {
+			$out[] = array( 'q' => $q, 'a' => $a );
+		}
+	}
+	return $out;
+}
+
+/** [maros_faqs] Las preguntas de marOS en el FAQ de la ficha, con el mismo marcado que las fijas. */
+add_shortcode(
+	'maros_faqs',
+	static function () {
+		$post_id = (int) get_the_ID();
+		$html    = '';
+		foreach ( maros_faqs( $post_id, maros_is_es( $post_id ) ) as $f ) {
+			// Las respuestas pueden tener varios párrafos.
+			$paras = array_filter( array_map( 'trim', preg_split( '/\n\s*\n/', $f['a'] ) ) );
+			$html .= '<details class="wp-block-details"><summary>' . esc_html( $f['q'] ) . '</summary>' . implode( '', array_map( static fn( $p ) => '<p>' . nl2br( esc_html( $p ) ) . '</p>', $paras ) ) . '</details>';
+		}
+		return $html;
+	}
+);
+
+/** Umbral de «Wifi rápido» en Lo más destacado (Julio 18-12-2026). */
+const MAROS_FAST_WIFI_MBPS = 100;
+
+/**
+ * «Wifi rápido · 300 Mbps medidos en la casa», o null si no hay velocidad reciente o no llega al umbral.
+ *
+ * @return ?array{icon: string, title: string, text: string}
+ */
+function maros_wifi_feature( int $post_id, bool $es ): ?array {
+	$mbps = maros_wifi_mbps( $post_id );
+	if ( $mbps < MAROS_FAST_WIFI_MBPS ) {
+		return null;
+	}
+	$n        = number_format_i18n( $mbps );
+	$measured = 'measured' === get_post_meta( $post_id, 'maros_wifi_source', true );
+	return array(
+		'icon'  => 'wifi',
+		'title' => $es ? 'Wifi rápido' : 'Fast Wi-Fi',
+		// Para el extracto: «…, featuring fast Wi-Fi, …».
+		'phrase' => $es ? 'wifi rápido' : 'fast Wi-Fi',
+		'text'  => $measured ? sprintf( $es ? '%s Mbps de bajada, medidos en la casa' : '%s Mbps download, measured on site', $n ) : sprintf( $es ? '%s Mbps de bajada' : '%s Mbps download', $n ),
+	);
 }
 
 /**

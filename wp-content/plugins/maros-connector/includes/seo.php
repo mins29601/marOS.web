@@ -315,6 +315,10 @@ function maros_seo_template_html( int $post_id ): string {
 	$html .= $es
 		? '<p>¿El precio es cerrado? Sí. Confirmamos el precio exacto y la disponibilidad contigo antes de pagar.</p><p>¿Podéis organizar chef, traslados o barco? Claro. Nuestro equipo de conserjería se encarga antes y durante tu estancia.</p>'
 		: '<p>Is the price final? Yes. We confirm the exact price and availability with you before you pay.</p><p>Can you arrange a chef, transfers or a boat? Of course. Our concierge team takes care of it before and during your stay.</p>';
+	// Las preguntas de marOS (spec 091), entre ellas la del wifi con la velocidad medida (spec 101 C).
+	foreach ( function_exists( 'maros_faqs' ) ? maros_faqs( $post_id, $es ) : array() as $f ) {
+		$html .= '<p>' . esc_html( $f['q'] . ' ' . $f['a'] ) . '</p>';
+	}
 
 	wp_reset_postdata();
 	// Sin scripts ni SVG: Yoast cuenta palabras e imágenes, no iconos.
