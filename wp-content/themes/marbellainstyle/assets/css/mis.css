@@ -1361,6 +1361,10 @@ main.mis-tour-ficha { margin-block-start: 0; }
 .mis-btn-outline { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; min-width: min(100%, 17rem); padding: 0 1.75rem; border: 1px solid var(--wp--preset--color--main); color: var(--wp--preset--color--main); font-family: var(--mis-label-font); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; box-sizing: border-box; }
 .mis-btn-outline:is(:hover, :focus-visible) { background: var(--wp--preset--color--main); color: #fff; }
 
+/* Alojamiento: «Ver más casas» bajo el listado; con JavaScript se carga solo al llegar al final */
+.mis-stay-more { display: flex; justify-content: center; margin: 2rem auto 0; }
+.mis-stay-more.is-loading .mis-btn-outline { opacity: 0.5; pointer-events: none; }
+
 /* Puntos de los carruseles */
 .mis-dots { justify-content: center; gap: 8px; margin-top: 1.25rem; }
 .mis-dots i { width: 7px; height: 7px; border-radius: 99px; background: var(--wp--preset--color--border-light); transition: width .25s ease, background-color .25s ease; }

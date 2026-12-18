@@ -23,6 +23,16 @@ defined( 'ABSPATH' ) || exit;
 class Maros_Search {
 
 	/**
+	 * Casas por tanda en Alojamiento, igual que el patrón «property-grid». Al llegar al final se
+	 * cargan las siguientes solas (assets/search.js); sin JavaScript queda el enlace «Ver más
+	 * casas», que también sigue Google (Julio, 18-12-2026).
+	 */
+	private const PER_PAGE = 12;
+
+	/** Argumentos de la última consulta de casas de Alojamiento, para saber si hay más. */
+	private static ?array $stay_vars = null;
+
+	/**
 	 * Equipamiento que entiende la URL (&feat=…). Código => [EN, ES]. En el buscador solo salen los
 	 * de CHIPS; los demás siguen valiendo en enlaces.
 	 */
@@ -175,7 +185,13 @@ class Maros_Search {
 	 * @param WP_Block $block Bloque Query (o su plantilla).
 	 */
 	public static function filter_query( array $vars, $block ): array {
-		if ( ! self::is_stay_page() || ! self::is_property_query( $block ) || ! self::active() ) {
+		if ( ! self::is_stay_page() || ! self::is_property_query( $block ) ) {
+			return $vars;
+		}
+		// De 12 en 12, con filtros o sin ellos; render_query añade «Ver más casas» si quedan.
+		$vars['posts_per_page'] = self::PER_PAGE;
+		if ( ! self::active() ) {
+			self::$stay_vars = $vars;
 			return $vars;
 		}
 		$p    = self::params();
@@ -213,9 +229,8 @@ class Maros_Search {
 				$vars['orderby'] = 'post__in';
 			}
 		}
-		// Con filtros, todas las casas en una página: el catálogo es corto y así no se pierde nada.
-		$vars['posts_per_page'] = 48;
-		$vars['no_found_rows']  = false;
+		$vars['no_found_rows'] = false;
+		self::$stay_vars       = $vars;
 		return $vars;
 	}
 
@@ -406,7 +421,44 @@ class Maros_Search {
 			return $html;
 		}
 		// Mismo ancho que el listado (el bloque Query es «alignwide»).
-		return '<div class="mis-stay-search alignwide">' . ( self::$form_on_top ? '' : self::form() ) . self::summary() . '</div>' . $html;
+		return '<div class="mis-stay-search alignwide">' . ( self::$form_on_top ? '' : self::form() ) . self::summary() . '</div>' . $html . self::more( $block );
+	}
+
+	/**
+	 * «Ver más casas» bajo el listado si quedan casas: un enlace normal a la página siguiente
+	 * (?query-0-page=2, con los mismos filtros) que assets/search.js convierte en carga automática al
+	 * llegar al final.
+	 */
+	private static function more( array $block ): string {
+		$vars = self::$stay_vars;
+		if ( null === $vars ) {
+			return '';
+		}
+		$per   = (int) ( $vars['posts_per_page'] ?? self::PER_PAGE );
+		$shown = (int) ( $vars['offset'] ?? 0 ) + $per;
+		$count = new WP_Query(
+			array_merge(
+				$vars,
+				array(
+					'posts_per_page' => -1,
+					'offset'         => 0,
+					'paged'          => 1,
+					'fields'         => 'ids',
+					'no_found_rows'  => true,
+				)
+			)
+		);
+		if ( $per < 1 || count( $count->posts ) <= $shown ) {
+			return '';
+		}
+		$key  = 'query-' . (int) ( $block['attrs']['queryId'] ?? 0 ) . '-page';
+		$page = max( 1, (int) ( $_GET[ $key ] ?? 1 ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		$next = add_query_arg( $key, $page + 1 );
+		return sprintf(
+			'<p class="mis-stay-more alignwide" data-mis-more><a class="mis-btn-outline" href="%1$s" rel="next">%2$s</a></p>',
+			esc_url( $next ),
+			esc_html( mis_search_is_es() ? 'Ver más casas' : 'See more homes' )
+		);
 	}
 
 	/** «3 casas libres del 12 al 19 de julio · 7 noches» y el enlace para quitar filtros. */
