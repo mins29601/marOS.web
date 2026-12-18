@@ -288,43 +288,36 @@ function maros_key_features( int $post_id, bool $es ): array {
 }
 
 /**
- * Pregunta frecuente «¿Qué velocidad tiene el wifi?» con la medida de marOS (Julio 18-12-2026), o null
- * si la casa no tiene una de menos de 12 meses.
+ * Preguntas frecuentes de marOS (spec 091, FR-014) en el idioma de la ficha: las de la casa, las de su
+ * grupo y las generales. La primera puede ser la del wifi, con la velocidad medida (spec 101 C).
  *
- * @return ?array{q: string, a: string}
+ * @return array<int, array{q: string, a: string}>
  */
-function maros_wifi_faq( int $post_id, bool $es ): ?array {
-	$down = maros_wifi_mbps( $post_id );
-	if ( ! $down ) {
-		return null;
+function maros_faqs( int $post_id, bool $es ): array {
+	$lang = $es ? 'es' : 'en';
+	$out  = array();
+	foreach ( json_decode( (string) get_post_meta( $post_id, 'maros_faqs', true ), true ) ?: array() as $f ) {
+		$q = is_array( $f ) ? trim( (string) ( $f['question'][ $lang ] ?? '' ) ) : '';
+		$a = is_array( $f ) ? trim( (string) ( $f['answer'][ $lang ] ?? '' ) ) : '';
+		if ( '' !== $q && '' !== $a ) {
+			$out[] = array( 'q' => $q, 'a' => $a );
+		}
 	}
-	$up       = (int) get_post_meta( $post_id, 'maros_wifi_up', true );
-	$n        = static fn( int $v ) => number_format_i18n( $v );
-	$speeds   = $up > 0
-		? sprintf( $es ? '%1$s Mbps de bajada y %2$s Mbps de subida' : '%1$s Mbps download and %2$s Mbps upload', $n( $down ), $n( $up ) )
-		: sprintf( $es ? '%s Mbps de bajada' : '%s Mbps download', $n( $down ) );
-	$on       = strtotime( get_post_meta( $post_id, 'maros_wifi_measured_on', true ) . ' 12:00:00 UTC' );
-	// Meses a mano: el idioma de WordPress no siempre sigue al de la ficha (Polylang).
-	$names    = $es ? array( 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre' )
-		: array( 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December' );
-	$month    = $names[ (int) gmdate( 'n', $on ) - 1 ] . ( $es ? ' de ' : ' ' ) . gmdate( 'Y', $on );
-	$measured = 'measured' === get_post_meta( $post_id, 'maros_wifi_source', true );
-	$answer   = $measured
-		? sprintf( $es ? 'Lo medimos en la casa en %1$s: %2$s. La velocidad puede variar según la estancia.' : 'We measured it at the house in %1$s: %2$s. Speed may vary from room to room.', $month, $speeds )
-		: sprintf( $es ? 'La conexión de la casa da %s.' : 'The house connection gives %s.', $speeds );
-	return array(
-		'q' => $es ? '¿Qué velocidad tiene el wifi?' : 'How fast is the Wi-Fi?',
-		'a' => $answer,
-	);
+	return $out;
 }
 
-/** [maros_wifi_faq] La pregunta del wifi en el FAQ de la ficha, con el mismo marcado que las demás. */
+/** [maros_faqs] Las preguntas de marOS en el FAQ de la ficha, con el mismo marcado que las fijas. */
 add_shortcode(
-	'maros_wifi_faq',
+	'maros_faqs',
 	static function () {
 		$post_id = (int) get_the_ID();
-		$faq     = maros_wifi_faq( $post_id, maros_is_es( $post_id ) );
-		return $faq ? '<details class="wp-block-details"><summary>' . esc_html( $faq['q'] ) . '</summary><p>' . esc_html( $faq['a'] ) . '</p></details>' : '';
+		$html    = '';
+		foreach ( maros_faqs( $post_id, maros_is_es( $post_id ) ) as $f ) {
+			// Las respuestas pueden tener varios párrafos.
+			$paras = array_filter( array_map( 'trim', preg_split( '/\n\s*\n/', $f['a'] ) ) );
+			$html .= '<details class="wp-block-details"><summary>' . esc_html( $f['q'] ) . '</summary>' . implode( '', array_map( static fn( $p ) => '<p>' . nl2br( esc_html( $p ) ) . '</p>', $paras ) ) . '</details>';
+		}
+		return $html;
 	}
 );
 

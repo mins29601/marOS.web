@@ -64,6 +64,7 @@
   "pool_heating": null,
   "self_check_in": null,
   "wifi_speed": { "download_mbps": 313, "upload_mbps": 48, "measured_on": "2026-12-18", "source": "measured" },
+  "faqs": [{ "id": "wifi-speed", "scope": "property", "question": { "en": "How fast is the Wi-Fi?", "es": "¿Qué velocidad tiene el wifi?" }, "answer": { "en": "We measured it at the house in December 2026: 313 Mbps download and 48 Mbps upload. Speed may vary from room to room.", "es": "Lo medimos en la casa en diciembre de 2026: 313 Mbps de bajada y 48 Mbps de subida. La velocidad puede variar según la estancia." } }],
   "extra_cleaning": null,
   "pets": {
     "allowed": null,
