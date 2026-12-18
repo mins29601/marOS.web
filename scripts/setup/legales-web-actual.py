@@ -6,8 +6,12 @@ los deja limpios en legales-web-actual.json, que carga legales-web-actual.php en
 Julio, 15 y 18-12-2026: «con los que tenemos ahora es suficiente», «copia los textos legales»
 (spec 002 FR-008, decisión T57). La web actual no tiene página de cookies: la genera Complianz.
 
-Limpieza: la misma que entradas-web-actual.py (shortcodes del maquetador a HTML normal). Los enlaces a
-stay.marbellainstyle.com se quitan (T56) y se anotan en «avisos».
+Limpieza: la misma que entradas-web-actual.py (shortcodes del maquetador a HTML normal), sin estilos en
+línea. Los enlaces a stay.marbellainstyle.com se quitan (T56) y se anotan en «avisos».
+
+Idiomas (Julio, 18-12-2026: «ponlos cada uno en su sitio»): en la web actual el aviso legal inglés está en
+español, y la privacidad y los términos españoles están en inglés (y los términos, incompletos). Las
+traducciones de legales/<clave>-<idioma>.html sustituyen a esos textos; las demás se bajan tal cual.
 
 Uso (necesita beautifulsoup4 y lxml): python3 scripts/setup/legales-web-actual.py
 """
@@ -35,10 +39,20 @@ PAGINAS = {
 }
 
 
-def limpiar(h: str, avisos: list) -> str:
+TRADUCCIONES = Path(__file__).with_name("legales")
+# Enlaces internos de la web actual dentro de los textos.
+ENLACES = {"/?page_id=24363": {"en": "/privacy-policy/", "es": "/es/politica-de-privacidad/"}}
+
+
+def limpiar(h: str, avisos: list, lang: str = "en") -> str:
     quitado: list = []
     h = entradas.ordenar(entradas.shortcodes_a_html(h, quitado))
     avisos.extend(quitado)
+    for viejo, nuevo in ENLACES.items():
+        h = h.replace(f'href="{viejo}"', f'href="{nuevo[lang]}"')
+    h = re.sub(r'<span style="font-weight: 400;">(.*?)</span>', r"\1", h, flags=re.S)
+    h = re.sub(r' (style|aria-level|class)="[^"]*"', "", h)
+    h = re.sub(r' (rel|target)="[^"]*"', "", h)
     if "stay.marbellainstyle" in h:
         avisos.append("enlace a stay.marbellainstyle.com quitado")
         h = re.sub(r'<a [^>]*href="https?://stay\.marbellainstyle\.com[^"]*"[^>]*>(.*?)</a>', r"\1", h)
@@ -52,11 +66,17 @@ def main() -> None:
         for lang, pid in zip(("en", "es"), ids):
             d = entradas.get_json(API.format(pid))
             avisos: list = []
+            traduccion = TRADUCCIONES / f"{clave}-{lang}.html"
+            if traduccion.exists():
+                html_final = traduccion.read_text(encoding="utf-8").strip()
+                avisos.append(f"traducción de legales/{traduccion.name} (la web actual lo tiene en el otro idioma)")
+            else:
+                html_final = limpiar(d["content"]["rendered"], avisos, lang)
             salida[clave][lang] = {
                 "origen": f"https://marbellainstyle.com/?page_id={pid}",
                 "modificada": d["modified"],
                 "titulo": entradas.html.unescape(d["title"]["rendered"]),
-                "html": limpiar(d["content"]["rendered"], avisos),
+                "html": html_final,
                 "avisos": avisos,
             }
     SALIDA.write_text(json.dumps(salida, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
