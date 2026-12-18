@@ -66,8 +66,8 @@ Leyenda: **[Tú]** · **[Claude]** · **[Juntos]**.
 | M4.1 | [Claude] | Script de carga con WP-CLI, idempotente (clave: URL o id antiguo), que enlaza las traducciones en/es en Polylang (`pll_save_post_translations`) y conserva slug, fecha y autor |
 | M4.2 | [Claude] | Las propiedades llegan de marOS (spec 003, o del mock); el script les añade los textos de marketing emparejados en M1.3 |
 | M4.3 | [Claude] | Opiniones (Site Reviews) exportadas e importadas, asignadas a su propiedad, tour o servicio |
-| M4.4 | [Claude] | Menús, pie, páginas legales y formularios recreados. *Pendiente*: textos legales de la web actual con los datos de la empresa al día y la política de cancelación de marOS (Julio, 15-12-2026: bastan los actuales); Nosotros, Trabaja con nosotros, Opiniones y Propietarios (PR #83) |
-| M4.5 | [Claude] | *Pendiente.* Quitar los enlaces a `stay.marbellainstyle.com` («Check availability» y reserva sin id de Lodgify): todo va a la solicitud de reserva de la web (FR-007) |
+| M4.4 | [Claude] | Menús, pie, páginas legales y formularios recreados. Textos legales: copiados de la web actual el 18-12-2026 (`scripts/setup/legales-web-actual.*`, Julio: «copia los textos legales»); cookies con el documento de Complianz. *Pendiente*: Nosotros, Trabaja con nosotros, Opiniones y Propietarios (PR #83) |
+| M4.5 | [Claude] | *Hecho (18-12-2026).* Quitar los enlaces a `stay.marbellainstyle.com` («Check availability» y reserva sin id de Lodgify): todo va a la solicitud de reserva de la web (FR-007) |
 
 ### M5. Revisión editorial (semana 3–5)
 
