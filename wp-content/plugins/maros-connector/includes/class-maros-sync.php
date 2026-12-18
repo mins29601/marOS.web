@@ -579,6 +579,7 @@ class Maros_Sync {
 		$pets    = is_array( $d['pets'] ?? null ) ? $d['pets'] : array();
 		$pet_fee = isset( $pets['fee'] ) ? null : self::fee_matching( $d, '/\bpet|mascota/i' );
 		$extra   = is_array( $d['extra_cleaning'] ?? null ) ? $d['extra_cleaning'] : array();
+		$wifi    = is_array( $d['wifi_speed'] ?? null ) ? $d['wifi_speed'] : array();
 
 		return array(
 			'maros_pool'                 => in_array( $pool, array( 'none', 'private', 'communal', 'both' ), true ) ? $pool : '',
@@ -594,6 +595,11 @@ class Maros_Sync {
 			'maros_extra_cleaning'       => (float) ( $extra['standard'] ?? 0 ),
 			'maros_extra_cleaning_linen' => (float) ( $extra['with_linen'] ?? 0 ),
 			'maros_self_check_in'        => self::flag( $d['self_check_in'] ?? null ),
+			// marOS spec 101 B: velocidad del wifi; null (sin medida o de más de 12 meses) la deja en 0.
+			'maros_wifi_down'            => max( 0, (int) ( $wifi['download_mbps'] ?? 0 ) ),
+			'maros_wifi_up'              => max( 0, (int) ( $wifi['upload_mbps'] ?? 0 ) ),
+			'maros_wifi_measured_on'     => preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) ( $wifi['measured_on'] ?? '' ) ) ? (string) $wifi['measured_on'] : '',
+			'maros_wifi_source'          => in_array( $wifi['source'] ?? '', array( 'measured', 'manual' ), true ) ? (string) $wifi['source'] : '',
 			'maros_pets'                 => self::flag( $pets['allowed'] ?? $d['pets_allowed'] ?? null ),
 			'maros_pets_fee'             => (float) ( $pets['fee'] ?? $pet_fee['amount'] ?? 0 ),
 			'maros_pets_fee_freq'        => (string) ( $pets['frequency'] ?? $pet_fee['frequency'] ?? '' ),

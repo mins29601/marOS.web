@@ -152,7 +152,14 @@ function maros_key_features( int $post_id, bool $es ): array {
 			$ai[] = array( 'icon' => (string) ( $item['icon'] ?? 'check' ), 'title' => $title, 'text' => trim( (string) ( $item['text'][ $lang ] ?? '' ) ) );
 		}
 	}
+	// marOS spec 101 B (Julio 18-12-2026): el wifi rápido, desde 100 Mbps medidos o escritos en marOS.
+	$wifi = maros_wifi_feature( $post_id, $es );
 	if ( $ai ) {
+		// El agente escribe de 3 a 5 puntos sin conocer la velocidad: se añade si cabe y no habla ya del wifi.
+		$said = (bool) preg_grep( '/wi-?fi|internet|mbps|fibra|fibre/i', array_map( static fn( $i ) => $i['icon'] . ' ' . $i['title'] . ' ' . $i['text'], $ai ) );
+		if ( $wifi && ! $said && count( $ai ) < 5 ) {
+			$ai[] = $wifi;
+		}
 		return $ai;
 	}
 	$sleeping = $json( 'maros_sleeping' );
@@ -270,10 +277,38 @@ function maros_key_features( int $post_id, bool $es ): array {
 		);
 	}
 
+	if ( $wifi ) {
+		$out[] = $wifi;
+	}
+
 	if ( preg_grep( '/gym|fitness/', $slugs ) ) {
 		$out[] = array( 'icon' => 'gym', 'title' => $es ? 'Gimnasio' : 'Gym', 'text' => '' );
 	}
 	return array_slice( $out, 0, 4 );
+}
+
+/** Umbral de «Wifi rápido» en Lo más destacado (Julio 18-12-2026). */
+const MAROS_FAST_WIFI_MBPS = 100;
+
+/**
+ * «Wifi rápido · 300 Mbps medidos en la casa», o null si no hay velocidad reciente o no llega al umbral.
+ *
+ * @return ?array{icon: string, title: string, text: string}
+ */
+function maros_wifi_feature( int $post_id, bool $es ): ?array {
+	$mbps = maros_wifi_mbps( $post_id );
+	if ( $mbps < MAROS_FAST_WIFI_MBPS ) {
+		return null;
+	}
+	$n        = number_format_i18n( $mbps );
+	$measured = 'measured' === get_post_meta( $post_id, 'maros_wifi_source', true );
+	return array(
+		'icon'  => 'wifi',
+		'title' => $es ? 'Wifi rápido' : 'Fast Wi-Fi',
+		// Para el extracto: «…, featuring fast Wi-Fi, …».
+		'phrase' => $es ? 'wifi rápido' : 'fast Wi-Fi',
+		'text'  => $measured ? sprintf( $es ? '%s Mbps de bajada, medidos en la casa' : '%s Mbps download, measured on site', $n ) : sprintf( $es ? '%s Mbps de bajada' : '%s Mbps download', $n ),
+	);
 }
 
 /**

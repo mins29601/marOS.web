@@ -63,6 +63,7 @@
   "pools": [],
   "pool_heating": null,
   "self_check_in": null,
+  "wifi_speed": { "download_mbps": 313, "upload_mbps": 48, "measured_on": "2026-12-18", "source": "measured" },
   "extra_cleaning": null,
   "pets": {
     "allowed": null,

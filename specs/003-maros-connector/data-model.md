@@ -56,6 +56,7 @@ Comprobado en el código de marOS el 14/11 (spec 030 y `src/api/catalog.js`):
 | Limpieza adicional (normal / con cambio de sábanas) | `maros_extra_cleaning`, `_linen` | No | No | `extra_cleaning: {standard, with_linen}` |
 | Fianza | `maros_deposit` | Sí | **Sí**: `deposit` | (ya está) |
 | Self check-in (opción además de la recepción) | `maros_self_check_in` | **Sí** (spec 032) | **Sí** (marOS#117): `self_check_in` | (ya está) |
+| Velocidad del wifi (bajada y subida, Mbps) | `maros_wifi_down`, `_up`, `_measured_on`, `_source` | **Sí** (spec 101): medida en la casa o escrita a mano | **Sí** (spec 101 B): `wifi_speed`, `null` si tiene más de 12 meses | (ya está). La ficha la muestra en Comodidades («Wi-Fi · 300 Mbps») y, desde 100 Mbps, en Lo más destacado («Wifi rápido») |
 | Admite mascotas | `maros_pets` | **Sí**: Lodgify `pets_allowed` por tipo de alojamiento (a menudo vacío) | No | `pets.allowed` |
 | Suplemento por mascota | `maros_pets_fee`, `_freq` | No (solo si Lodgify la tiene como tasa) | Solo dentro de `fees` | `pets: {allowed, fee, frequency}` |
 | Admite eventos | `maros_events` | No | No | `events_allowed` |
