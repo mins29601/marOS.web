@@ -238,6 +238,11 @@
 				}
 				if ( nextMore && nextMore.querySelector( 'a' ) ) {
 					link.href = nextMore.querySelector( 'a' ).href;
+					// Si el enlace sigue a la vista, el observador no vuelve a avisar: se le reinicia.
+					if ( observer ) {
+						observer.unobserve( more );
+						observer.observe( more );
+					}
 				} else {
 					observer && observer.disconnect();
 					more.remove();
