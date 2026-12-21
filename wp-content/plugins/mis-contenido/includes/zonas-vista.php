@@ -522,7 +522,8 @@ add_shortcode(
 	'mis_cerca',
 	static function () {
 		$post_id = (int) get_the_ID();
-		$list    = mis_zona_cerca( $post_id );
+		$chips   = '';
+		$list    = mis_zona_cerca( $post_id, $chips );
 		$types   = get_the_terms( $post_id, 'tipo-propiedad' );
 		$slug    = $types && ! is_wp_error( $types ) ? preg_replace( '/-es$/', '', $types[0]->slug ) : '';
 		$title   = ! $list ? mis_zona_t( 'Location', 'Ubicación' )
@@ -547,37 +548,86 @@ add_shortcode(
 		$body = $list . '<p class="mis-muted">' . esc_html( mis_zona_t( 'The exact address is shared after booking.', 'La dirección exacta se envía tras la reserva.' ) ) . '</p>';
 		return '<section id="location" class="mis-ficha-seccion">'
 			. '<h2 class="wp-block-heading has-large-font-size">' . esc_html( $title ) . '</h2>'
+			. ( $map ? $chips : '' )
 			. ( $map ? '<div class="mis-cerca' . ( $list ? '' : ' mis-cerca--solo-mapa' ) . '"><div class="mis-cerca__datos">' . $body . '</div>' . $map . '</div>' : $body )
 			. '</section>';
 	}
 );
 
-/** Lista de distancias en coche (maros_nearby) con la fecha y la atribución, o '' si no hay. */
-function mis_zona_cerca( int $post_id ): string {
+/** A pie como mucho tantos minutos (medidos por marOS): la lista lo dice en vez del coche. */
+const MIS_CERCA_A_PIE_MAX = 15;
+
+/** Tipo de sitio de marOS → texto del chip que filtra la lista y el mapa. */
+function mis_zona_cerca_tipo( string $type ): string {
+	$labels = array(
+		'beach'      => array( 'Beaches', 'Playas' ),
+		'golf'       => array( 'Golf', 'Golf' ),
+		'restaurant' => array( 'Restaurants', 'Restaurantes' ),
+		'shopping'   => array( 'Shopping', 'Compras' ),
+		'city'       => array( 'Towns', 'Pueblos' ),
+		'sport'      => array( 'Sport', 'Deporte' ),
+		'hospital'   => array( 'Health', 'Salud' ),
+		'school'     => array( 'Schools', 'Colegios' ),
+		'airport'    => array( 'Airport', 'Aeropuerto' ),
+	);
+	$l = $labels[ $type ] ?? array( 'Other', 'Otros' );
+	return mis_zona_t( $l[0], $l[1] );
+}
+
+/**
+ * Lista de distancias (maros_nearby) con la fecha y la atribución, o '' si no hay. En coche; si marOS
+ * midió también a pie (walk_minutes) y son MIS_CERCA_A_PIE_MAX minutos o menos, a pie y sin distancia. Con dos tipos
+ * de sitio o más, deja en $chips los botones que filtran la lista y el mapa (assets/mapa-cerca.js).
+ */
+function mis_zona_cerca( int $post_id, ?string &$chips = null ): string {
+	$chips = '';
 	$rows = json_decode( (string) get_post_meta( $post_id, 'maros_nearby', true ), true );
 	if ( ! is_array( $rows ) || ! $rows ) {
 		return '';
 	}
 	$li     = '';
 	$latest = '';
+	$types  = array();
+	$walks  = false;
+	$svg    = static fn( string $name, int $size ) => function_exists( 'maros_icon_svg' ) ? maros_icon_svg( $name, $size ) : '';
 	foreach ( $rows as $r ) {
 		if ( ! is_array( $r ) || empty( $r['name'] ) || ! isset( $r['distance_km'], $r['duration_minutes'] ) ) {
 			continue;
 		}
 		$latest = max( $latest, (string) ( $r['measured_on'] ?? '' ) );
-		$icon   = function_exists( 'maros_icon_svg' ) ? maros_icon_svg( maros_poi_icon( (string) ( $r['icon'] ?? '' ) ), 22 ) : '';
-		$li    .= '<li class="mis-zona-cerca__item">' . ( '' !== $icon ? '<span class="mis-zona-cerca__icon">' . $icon . '</span>' : '' ) . '<span class="mis-zona-cerca__name">' . esc_html( $r['name'] ) . '</span>'
-			. '<span class="mis-zona-cerca__val"><strong>' . esc_html( sprintf( mis_zona_t( '%d min', '%d min' ), (int) $r['duration_minutes'] ) ) . '</strong>'
-			. ' · ' . esc_html( number_format_i18n( (float) $r['distance_km'], 1 ) ) . ' km</span></li>';
+		$type   = sanitize_key( (string) ( $r['icon'] ?? '' ) );
+		$type   = '' !== $type ? $type : 'pin';
+		$types[ $type ] = true;
+		$icon   = $svg( maros_poi_icon( $type ), 22 );
+		// Sitio público (OpenStreetMap) con coordenadas: el mapa lo marca (assets/mapa-cerca.js).
+		$at     = isset( $r['lat'], $r['lng'] ) && is_numeric( $r['lat'] ) && is_numeric( $r['lng'] )
+			? ' data-lat="' . esc_attr( (string) (float) $r['lat'] ) . '" data-lng="' . esc_attr( (string) (float) $r['lng'] ) . '"' : '';
+		$walk   = isset( $r['walk_minutes'] ) && is_numeric( $r['walk_minutes'] ) && (int) $r['walk_minutes'] <= MIS_CERCA_A_PIE_MAX ? max( 1, (int) $r['walk_minutes'] ) : 0;
+		$walks  = $walks || $walk > 0;
+		$val    = $walk
+			? '<span class="mis-zona-cerca__pie" title="' . esc_attr( mis_zona_t( 'On foot', 'A pie' ) ) . '">' . $svg( 'phosphor/person-simple-walk', 16 ) . '<strong>' . esc_html( sprintf( mis_zona_t( '%d min walk', '%d min a pie' ), $walk ) ) . '</strong></span>'
+			: '<strong>' . esc_html( sprintf( mis_zona_t( '%d min', '%d min' ), (int) $r['duration_minutes'] ) ) . '</strong>';
+		$li    .= '<li class="mis-zona-cerca__item" data-tipo="' . esc_attr( $type ) . '"' . $at . '>' . ( '' !== $icon ? '<span class="mis-zona-cerca__icon">' . $icon . '</span>' : '' ) . '<span class="mis-zona-cerca__name">' . esc_html( $r['name'] ) . '</span>'
+			// A pie, solo el tiempo (Julio, 21-12-2026): la distancia sobra si se llega andando.
+			. '<span class="mis-zona-cerca__val">' . $val . ( $walk ? '' : ' · ' . esc_html( number_format_i18n( (float) $r['distance_km'], 1 ) ) . ' km' ) . '</span></li>';
 	}
 	if ( '' === $li ) {
 		return '';
 	}
+	if ( count( $types ) > 1 ) {
+		$chips = '<div class="mis-cerca-chips" role="group" aria-label="' . esc_attr( mis_zona_t( 'Show', 'Mostrar' ) ) . '">'
+			. '<button type="button" class="mis-cerca-chip" data-tipo="" aria-pressed="true">' . esc_html( mis_zona_t( 'All', 'Todo' ) ) . '</button>';
+		foreach ( array_keys( $types ) as $type ) {
+			$chips .= '<button type="button" class="mis-cerca-chip" data-tipo="' . esc_attr( $type ) . '" aria-pressed="false">' . $svg( maros_poi_icon( $type ), 16 ) . esc_html( mis_zona_cerca_tipo( $type ) ) . '</button>';
+		}
+		$chips .= '</div>';
+	}
 	$when = $latest ? date_i18n( 'F Y', strtotime( $latest . ' 12:00:00' ) ) : '';
+	$how  = $walks ? mis_zona_t( 'By car, without traffic, or on foot where marked.', 'En coche, sin tráfico, o a pie donde se indica.' ) : mis_zona_t( 'By car, without traffic.', 'En coche, sin tráfico.' );
 	return '<div class="mis-zona-cerca">'
 		. '<ul class="mis-zona-cerca__list">' . $li . '</ul>'
 		. '<p class="mis-zona-cerca__src">'
-		. esc_html( $when ? sprintf( mis_zona_t( 'By car, without traffic. Measured in %s.', 'En coche, sin tráfico. Medido en %s.' ), $when ) : mis_zona_t( 'By car, without traffic.', 'En coche, sin tráfico.' ) )
+		. esc_html( $when ? $how . ' ' . sprintf( mis_zona_t( 'Measured in %s.', 'Medido en %s.' ), $when ) : $how )
 		. ' <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap contributors</a>'
 		. ' · <a href="https://openrouteservice.org/" rel="noopener" target="_blank">openrouteservice</a></p>'
 		. '</div>';

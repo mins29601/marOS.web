@@ -546,6 +546,16 @@ class Maros_Sync {
 				'duration_minutes' => max( 1, (int) $r['duration_minutes'] ),
 				'measured_on'      => (string) $r['measured_on'],
 			);
+			// Coordenadas del sitio (público, de OpenStreetMap) para marcarlo en el mapa de la ficha.
+			$lat = $r['lat'] ?? null;
+			$lng = $r['lng'] ?? null;
+			if ( is_numeric( $lat ) && is_numeric( $lng ) && abs( (float) $lat ) <= 90 && abs( (float) $lng ) <= 180 ) {
+				$out[ count( $out ) - 1 ] += array( 'lat' => round( (float) $lat, 5 ), 'lng' => round( (float) $lng, 5 ) );
+			}
+			// Minutos a pie (marOS los mide si en coche queda a 3 km o menos); la ficha los usa si son pocos.
+			if ( is_numeric( $r['walk_minutes'] ?? null ) && (int) $r['walk_minutes'] > 0 ) {
+				$out[ count( $out ) - 1 ]['walk_minutes'] = (int) $r['walk_minutes'];
+			}
 		}
 		return $out;
 	}
