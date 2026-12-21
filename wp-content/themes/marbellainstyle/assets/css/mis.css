@@ -1232,6 +1232,29 @@ html.mis-no-scroll { overflow: hidden; }
 .mis-cerca-mapa .leaflet-bar a { width: 34px; height: 34px; line-height: 34px; border-radius: 0 !important; border-bottom-color: var(--mis-line); background: var(--wp--preset--color--base); color: var(--wp--preset--color--main); font: 300 18px/34px var(--wp--preset--font-family--primary); }
 .mis-cerca-mapa .leaflet-bar a:hover { background: var(--wp--preset--color--tertiary); }
 .mis-cerca-mapa .leaflet-bar a.leaflet-disabled { color: var(--wp--preset--color--border-light); background: var(--wp--preset--color--base); }
+/* Sitios de la lista en el mapa (assets/mapa-cerca.js): el icono de la lista en un disco blanco;
+   el que se señala en la lista o en el mapa se rellena de dorado. */
+.mis-cerca-pin { background: none; border: 0; }
+.mis-cerca-pin__dot { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--wp--preset--color--base); border: 1.5px solid var(--wp--preset--color--primary); color: var(--wp--preset--color--primary); box-shadow: 0 1px 3px rgba(37, 39, 40, 0.25); transition: background-color 0.15s, color 0.15s, transform 0.15s; }
+.mis-cerca-pin__dot svg { width: 17px; height: 17px; }
+.mis-cerca-pin.is-active .mis-cerca-pin__dot { background: var(--wp--preset--color--primary); color: var(--wp--preset--color--base); transform: scale(1.15); }
+.mis-cerca-tip { border-radius: 0; border: 1px solid var(--mis-line); box-shadow: none; padding: 4px 8px; font: 400 12px/1.4 var(--wp--preset--font-family--primary); color: var(--wp--preset--color--main); }
+.mis-cerca-tip strong { font-weight: 500; }
+.mis-cerca .mis-zona-cerca__item[data-lat] { cursor: default; transition: background-color 0.15s; }
+.mis-cerca .mis-zona-cerca__item.is-active { background: var(--wp--preset--color--tertiary); box-shadow: -0.6rem 0 0 var(--wp--preset--color--tertiary), 0.6rem 0 0 var(--wp--preset--color--tertiary); }
+.mis-cerca .mis-zona-cerca__item.is-active .mis-zona-cerca__name { color: var(--wp--preset--color--primary-alt); }
+.mis-cerca .mis-zona-cerca__item[hidden] { display: none; }
+/* A pie (marOS lo midió y son pocos minutos): el muñeco delante del tiempo. */
+.mis-zona-cerca__pie { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--wp--preset--color--main); }
+.mis-zona-cerca__pie svg { color: var(--wp--preset--color--primary); }
+/* Chips de tipo encima de la lista y el mapa (mis_zona_cerca, assets/mapa-cerca.js). */
+.mis-cerca-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1.25rem; }
+.mis-cerca-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.95rem; border: 1px solid var(--mis-line); border-radius: 999px; background: var(--wp--preset--color--base); color: var(--wp--preset--color--main); font: 400 var(--wp--preset--font-size--small)/1.2 var(--wp--preset--font-family--primary); cursor: pointer; transition: border-color 0.15s, background-color 0.15s, color 0.15s; }
+.mis-cerca-chip svg { color: var(--wp--preset--color--primary); }
+.mis-cerca-chip:hover { border-color: var(--wp--preset--color--primary); }
+.mis-cerca-chip[aria-pressed="true"] { background: var(--wp--preset--color--main); border-color: var(--wp--preset--color--main); color: var(--wp--preset--color--base); }
+.mis-cerca-chip[aria-pressed="true"] svg { color: var(--wp--preset--color--primary-accent); }
+@media (max-width: 599px) { .mis-cerca-chips { flex-wrap: nowrap; overflow-x: auto; margin-right: calc(-1 * var(--wp--style--root--padding-right, 1.25rem)); padding-bottom: 0.25rem; scrollbar-width: none; } .mis-cerca-chip { flex: none; } }
 @media (min-width: 768px) {
 	.mis-cerca { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 	.mis-cerca-mapa { aspect-ratio: auto; height: 100%; min-height: 300px; }
