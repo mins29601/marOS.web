@@ -117,10 +117,10 @@ class Maros_Sync {
 
 	/**
 	 * Versión de lo que la web guarda de cada ficha. Se sube cuando la web empieza a guardar un dato
-	 * nuevo (2: municipio para las migas de pan; 3: extracto automático), para que todas las fichas se relean una vez
-	 * aunque su etag en marOS no haya cambiado.
+	 * nuevo (2: municipio para las migas de pan; 3: extracto automático; 4: coordenadas y minutos a pie de los
+	 * sitios cercanos), para que todas las fichas se relean una vez aunque su etag en marOS no haya cambiado.
 	 */
-	private const FORMAT = '3';
+	private const FORMAT = '4';
 
 	/** Idiomas de la web: toda propiedad existe en todos, vinculada en Polylang (Julio, 19-11-2026). */
 	public const LANGS = array( 'en', 'es' );
@@ -234,7 +234,7 @@ class Maros_Sync {
 				}
 				return $data;
 			}
-			$outcome = self::sync_one( $data, $publish, $photos );
+			$outcome = self::sync_one( $data, $publish, $photos, $force );
 			if ( is_wp_error( $outcome ) ) {
 				return $outcome;
 			}
@@ -285,7 +285,7 @@ class Maros_Sync {
 	 *
 	 * @return string|WP_Error created | updated | skipped
 	 */
-	public static function sync_one( array $data, bool $publish = false, bool $photos = true ) {
+	public static function sync_one( array $data, bool $publish = false, bool $photos = true, bool $force = false ) {
 		$maros_id = Maros_Client::safe_id( (string) ( $data['id'] ?? '' ) );
 		if ( ! $maros_id || empty( $data['name'] ) ) {
 			return new WP_Error( 'maros_contract', 'Ficha de marOS sin id o sin nombre.' );
@@ -296,7 +296,8 @@ class Maros_Sync {
 		$withdrawn = $existing && get_post_meta( $existing, 'maros_withdrawn', true );
 		$complete  = self::complete( $found );
 
-		if ( $existing && $complete && ! $withdrawn && '' !== $etag && get_post_meta( $existing, 'maros_etag', true ) === self::stamp( $etag ) ) {
+		// «Recargar todo» y la reconciliación nocturna (force) reescriben la ficha aunque el etag no haya cambiado.
+		if ( ! $force && $existing && $complete && ! $withdrawn && '' !== $etag && get_post_meta( $existing, 'maros_etag', true ) === self::stamp( $etag ) ) {
 			return 'skipped';
 		}
 		if ( $existing && ! $complete ) {
