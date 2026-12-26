@@ -1,10 +1,10 @@
 # Se ejecuta EN EL SERVIDOR de IONOS a través de .github/workflows/maros-staging.yml (no a mano).
-# Argumentos: WP_PATH acción (status|sync|seo|zonas|opiniones|entradas|entradas-nuevas|servicios|slugs|idiomas|publicar) [id de marOS] [MIS_PATH]. Antes, el workflow antepone MIS_PHP y php-bin.sh.
+# Argumentos: WP_PATH acción (status|sync|seo|zonas|opiniones|entradas|entradas-nuevas|portadas|servicios|slugs|idiomas|publicar) [id de marOS] [MIS_PATH]. Antes, el workflow antepone MIS_PHP y php-bin.sh.
 set -euo pipefail
 WP="$HOME/$1"; ACCION="$2"; ID="${3:-}"; MIS="$HOME/${4:-}"
 wp() { "$PHPBIN" "$WPCLI" --path="$WP" "$@"; }
 
-wp maros status || [[ "$ACCION" == "seo" || "$ACCION" == "zonas" || "$ACCION" == "opiniones" || "$ACCION" == "entradas" || "$ACCION" == "entradas-nuevas" || "$ACCION" == "servicios" || "$ACCION" == "slugs" || "$ACCION" == "legales" ]]  # estas acciones no necesitan marOS
+wp maros status || [[ "$ACCION" == "seo" || "$ACCION" == "zonas" || "$ACCION" == "opiniones" || "$ACCION" == "entradas" || "$ACCION" == "entradas-nuevas" || "$ACCION" == "portadas" || "$ACCION" == "servicios" || "$ACCION" == "slugs" || "$ACCION" == "legales" ]]  # estas acciones no necesitan marOS
 
 if [[ "$ACCION" == "legales" ]]; then
 	# Textos legales de la web actual (spec 002 FR-008). Con id «forzar» pisa lo editado a mano.
@@ -48,6 +48,14 @@ if [[ "$ACCION" == "entradas-nuevas" ]]; then
 	[[ -n "${4:-}" && -f "$f" ]] || { echo "✗ No encuentro $f (¿MIS_PATH?)"; exit 1; }
 	echo "→ Entradas nuevas del Journal, en borrador (entradas-nuevas.php)"
 	wp eval-file "$f"
+fi
+
+if [[ "$ACCION" == "portadas" ]]; then
+	# Postales de las entradas de la web actual. Solo cambia las portadas importadas; con id «simular» no cambia nada.
+	f="$MIS/current/scripts/setup/portadas-postal.php"
+	[[ -n "${4:-}" && -f "$f" ]] || { echo "✗ No encuentro $f (¿MIS_PATH?)"; exit 1; }
+	echo "→ Portadas postal del Journal (portadas-postal.php)"
+	if [[ "$ID" == "simular" ]]; then wp eval-file "$f" simular; else wp eval-file "$f"; fi
 fi
 
 if [[ "$ACCION" == "servicios" ]]; then
