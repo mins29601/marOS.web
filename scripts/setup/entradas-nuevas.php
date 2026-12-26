@@ -3,10 +3,13 @@
  * Carga en el Journal las entradas nuevas escritas en marOS.content, como BORRADOR.
  *
  * Una entrada por archivo entradas-nuevas/<clave>.json, con su versión en inglés y en español
- * (título, slug, SEO de Yoast y texto) y la portada en la misma carpeta. Nunca publica: quien
+ * (título, slug, SEO de Yoast, texto y portada, en la misma carpeta). Nunca publica: quien
  * publica es Julio, desde WordPress (spec 002 de marOS.content, FR-003).
  * - Idempotente: una entrada que ya se cargó (meta mis_entrada_nueva) o cuyo slug ya existe no se
  *   toca, aunque esté editada, publicada o en la papelera.
+ * - Única excepción, la portada: si la entrada la cargó este script, sigue en borrador y su portada
+ *   es una de «fotos_retiradas» (sha1 del archivo), se cambia por la actual. Una portada puesta a
+ *   mano en WordPress no se toca.
  * - En el texto, href="zona:<slug>" pasa a la URL de la guía de esa zona en el idioma de la
  *   entrada; si la zona no existe, queda el texto sin enlace y se avisa.
  *
@@ -57,23 +60,32 @@ function mis_entrada_nueva_zonas( string $html, string $lang ): string {
 }
 
 /** Copia la portada a la Biblioteca (una vez por entrada e idioma, para que cada una tenga su alt). */
-function mis_entrada_nueva_foto( string $archivo, int $post_id, string $alt ): void {
+function mis_entrada_nueva_foto( string $archivo, int $post_id, string $alt ): bool {
 	$tmp = is_file( $archivo ) ? wp_tempnam( basename( $archivo ) ) : '';
 	if ( '' === $tmp || ! copy( $archivo, $tmp ) ) {
 		WP_CLI::warning( '    sin portada: ' . basename( $archivo ) );
-		return;
+		return false;
 	}
 	$att = media_handle_sideload( array( 'name' => basename( $archivo ), 'tmp_name' => $tmp ), $post_id, $alt );
 	if ( is_wp_error( $att ) ) {
 		wp_delete_file( $tmp );
 		WP_CLI::warning( '    portada sin copiar: ' . $att->get_error_message() );
-		return;
+		return false;
 	}
 	update_post_meta( $att, '_wp_attachment_image_alt', $alt );
-	set_post_thumbnail( $post_id, $att );
+	return (bool) set_post_thumbnail( $post_id, $att );
 }
 
-$mis_cuenta = array( 'nuevas' => 0, 'ya_estaban' => 0 );
+/** ¿La portada de este borrador es una de las que ya se han retirado en el JSON? */
+function mis_entrada_nueva_foto_retirada( int $post_id, string $clave, array $retiradas ): bool {
+	if ( 'draft' !== get_post_status( $post_id ) || get_post_meta( $post_id, 'mis_entrada_nueva', true ) !== $clave ) {
+		return false;
+	}
+	$archivo = (string) get_attached_file( (int) get_post_thumbnail_id( $post_id ) );
+	return is_file( $archivo ) && in_array( sha1_file( $archivo ), $retiradas, true );
+}
+
+$mis_cuenta = array( 'nuevas' => 0, 'ya_estaban' => 0, 'portadas' => 0 );
 $mis_fallos = 0;
 
 foreach ( (array) glob( __DIR__ . '/entradas-nuevas/*.json' ) as $mis_archivo ) {
@@ -86,12 +98,23 @@ foreach ( (array) glob( __DIR__ . '/entradas-nuevas/*.json' ) as $mis_archivo ) 
 	$ids       = array();
 	$hay_nueva = false;
 	foreach ( array( 'en', 'es' ) as $lang ) {
-		$v  = $e[ $lang ];
-		$id = mis_entrada_nueva_id( $e['clave'], $lang, $v['slug'] );
+		$v    = $e[ $lang ];
+		$id   = mis_entrada_nueva_id( $e['clave'], $lang, $v['slug'] );
+		$foto = __DIR__ . '/entradas-nuevas/' . basename( (string) ( $v['foto'] ?? '' ) );
 		if ( $id ) {
 			$ids[ $lang ] = $id;
 			++$mis_cuenta['ya_estaban'];
 			WP_CLI::log( "  = $lang {$v['slug']} ya estaba (id $id, " . get_post_status( $id ) . ')' );
+			if ( mis_entrada_nueva_foto_retirada( $id, $e['clave'], (array) ( $e['fotos_retiradas'] ?? array() ) ) ) {
+				if ( $mis_simular ) {
+					WP_CLI::log( '    portada: se cambiaría por ' . basename( $foto ) . ' (simulado)' );
+				} elseif ( mis_entrada_nueva_foto( $foto, $id, $v['foto_alt'] ) ) {
+					++$mis_cuenta['portadas'];
+					WP_CLI::log( '    portada cambiada por ' . basename( $foto ) );
+				} else {
+					++$mis_fallos;
+				}
+			}
 			continue;
 		}
 		if ( $mis_simular ) {
@@ -121,7 +144,7 @@ foreach ( (array) glob( __DIR__ . '/entradas-nuevas/*.json' ) as $mis_archivo ) 
 		update_post_meta( $id, 'mis_publico', 'owners' === ( $e['publico'] ?? '' ) ? 'owners' : 'guests' );
 		update_post_meta( $id, '_yoast_wpseo_title', $v['seo_title'] );
 		update_post_meta( $id, '_yoast_wpseo_metadesc', $v['metadesc'] );
-		mis_entrada_nueva_foto( __DIR__ . '/entradas-nuevas/' . basename( (string) $e['foto'] ), $id, $v['foto_alt'] );
+		mis_entrada_nueva_foto( $foto, $id, $v['foto_alt'] );
 		$ids[ $lang ] = $id;
 		$hay_nueva    = true;
 		++$mis_cuenta['nuevas'];
@@ -135,4 +158,4 @@ foreach ( (array) glob( __DIR__ . '/entradas-nuevas/*.json' ) as $mis_archivo ) 
 if ( $mis_fallos ) {
 	WP_CLI::error( "$mis_fallos sin cargar." );
 }
-WP_CLI::success( sprintf( 'Entradas nuevas: %d en borrador, %d ya estaban.', $mis_cuenta['nuevas'], $mis_cuenta['ya_estaban'] ) );
+WP_CLI::success( sprintf( 'Entradas nuevas: %d en borrador, %d ya estaban, %d portadas cambiadas.', $mis_cuenta['nuevas'], $mis_cuenta['ya_estaban'], $mis_cuenta['portadas'] ) );
