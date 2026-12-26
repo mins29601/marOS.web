@@ -7,9 +7,9 @@
  * publica es Julio, desde WordPress (spec 002 de marOS.content, FR-003).
  * - Idempotente: una entrada que ya se cargó (meta mis_entrada_nueva) o cuyo slug ya existe no se
  *   toca, aunque esté editada, publicada o en la papelera.
- * - Única excepción, la portada: si la entrada la cargó este script, sigue en borrador y su portada
- *   es una de «fotos_retiradas» (sha1 del archivo), se cambia por la actual. Una portada puesta a
- *   mano en WordPress no se toca.
+ * - Única excepción, la portada: si la entrada la cargó este script, está en borrador o publicada y
+ *   su portada es una de «fotos_retiradas» (sha1 del archivo), se cambia por la actual. Una portada
+ *   puesta a mano en WordPress no se toca.
  * - En el texto, href="zona:<slug>" pasa a la URL de la guía de esa zona en el idioma de la
  *   entrada; si la zona no existe, queda el texto sin enlace y se avisa.
  *
@@ -76,9 +76,9 @@ function mis_entrada_nueva_foto( string $archivo, int $post_id, string $alt ): b
 	return (bool) set_post_thumbnail( $post_id, $att );
 }
 
-/** ¿La portada de este borrador es una de las que ya se han retirado en el JSON? */
+/** ¿La portada de esta entrada es una de las que ya se han retirado en el JSON? */
 function mis_entrada_nueva_foto_retirada( int $post_id, string $clave, array $retiradas ): bool {
-	if ( 'draft' !== get_post_status( $post_id ) || get_post_meta( $post_id, 'mis_entrada_nueva', true ) !== $clave ) {
+	if ( ! in_array( get_post_status( $post_id ), array( 'draft', 'publish' ), true ) || get_post_meta( $post_id, 'mis_entrada_nueva', true ) !== $clave ) {
 		return false;
 	}
 	$archivo = (string) get_attached_file( (int) get_post_thumbnail_id( $post_id ) );
