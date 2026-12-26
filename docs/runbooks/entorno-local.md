@@ -87,6 +87,10 @@ npm run wp -- eval-file wp-content/mis-scripts/setup/slugs-idioma.php
   las guías. No toca las que ya estén ni publica: eso se hace en WordPress. Solo cambia la portada de una
   entrada (borrador o publicada) si es una de `fotos_retiradas` (sha1) en su JSON. En pruebas y en producción,
   acción `entradas-nuevas` del workflow «marOS en la web».
+- `portadas-postal.php` pone la portada postal (`scripts/setup/portadas-postal/`) en las 21 entradas de la web
+  actual. Va después de `entradas-web-actual.php`. Solo cambia la portada si sigue siendo la foto importada o una
+  postal anterior: una puesta a mano no se toca, y los textos tampoco. Las fotos anteriores quedan en la
+  Biblioteca. Acción `portadas` del workflow «marOS en la web» (con id `simular` solo dice qué cambiaría).
 - `zonas.php` crea las zonas que no crea el contenido inicial (New Golden Mile y 8 más), escribe la guía en inglés y español
   de las 13 y las añade a los menús. No pisa una guía que ya tenga texto (`… zonas.php forzar` para reescribirla).
 - `servicios.php` carga los servicios de la web actual (16, con sus fotos y sus categorías para los filtros de
