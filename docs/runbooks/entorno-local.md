@@ -83,8 +83,9 @@ npm run wp -- eval-file wp-content/mis-scripts/setup/slugs-idioma.php
   `entradas-web-actual.py` desde la web actual (quita los shortcodes del maquetador y pasa los enlaces
   internos a las URLs nuevas). No pisa una entrada que ya exista (`… entradas-web-actual.php forzar`).
 - `entradas-nuevas.php` carga como borrador las entradas nuevas de marOS.content (un JSON con los dos
-  idiomas y su portada en `scripts/setup/entradas-nuevas/`). Va después de `zonas.php`, porque enlaza a
-  las guías. No toca las que ya estén ni publica: eso se hace en WordPress. En pruebas y en producción,
+  idiomas y sus portadas en `scripts/setup/entradas-nuevas/`). Va después de `zonas.php`, porque enlaza a
+  las guías. No toca las que ya estén ni publica: eso se hace en WordPress. Solo cambia la portada de un
+  borrador si es una de `fotos_retiradas` (sha1) en su JSON. En pruebas y en producción,
   acción `entradas-nuevas` del workflow «marOS en la web».
 - `zonas.php` crea las zonas que no crea el contenido inicial (New Golden Mile y 8 más), escribe la guía en inglés y español
   de las 13 y las añade a los menús. No pisa una guía que ya tenga texto (`… zonas.php forzar` para reescribirla).
